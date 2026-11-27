@@ -3345,6 +3345,11 @@ body.nav-open { overflow: hidden; }
   text-align: center;
 }
 
+.rc-email-note {
+  color: #8a3b2f;
+  font-weight: 600;
+}
+
 .rc-foot {
   background: linear-gradient(135deg, #0e2318, #1c4030);
   color: var(--beige-100);
