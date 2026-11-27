@@ -1001,11 +1001,77 @@ mobileMenu?.querySelectorAll('a').forEach((a) =>
    email (salels.northfits@gmail.com) par receive hoti hai
    FormSubmit ke zariye (koi backend nahi chahiye). */
 const INQUIRY_EMAIL = 'salels.northfits@gmail.com';
+const FORMSUBMIT_URL = 'https://formsubmit.co/ajax/' + INQUIRY_EMAIL;
+const EMAIL_SOURCE_URL = /^https?:\/\//i.test(location.href)
+  ? location.href.split('#')[0]
+  : 'https://northfits.vercel.app/';
+const EMAIL_QUEUE_KEY = 'nf-email-queue-v1';
+
+/* FormSubmit kabhi-kabhi HTTP 200 ke saath bhi
+   {"success":"false"} return karta hai. Is liye sirf fetch chalna
+   nahi — actual response bhi check karna zaroori hai. */
+async function postToFormSubmit(payload) {
+  try {
+    const res = await fetch(FORMSUBMIT_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      body: JSON.stringify({
+        ...payload,
+        _template: 'table',
+        _captcha: 'false',
+        _url: EMAIL_SOURCE_URL
+      })
+    });
+    const raw = await res.text();
+    let parsed = null;
+    try { parsed = JSON.parse(raw); } catch (e) { /* plain text response */ }
+    const ok = res.ok && String(parsed && parsed.success).toLowerCase() === 'true';
+    if (!ok) console.warn('FormSubmit ne email accept nahi ki:', raw || ('HTTP ' + res.status));
+    return ok;
+  } catch (e) {
+    console.warn('FormSubmit request fail:', e && e.message ? e.message : e);
+    return false;
+  }
+}
+
+/* Jo email temporarily fail ho, usse browser mein rakho aur agle
+   load / online event par dobara bhejo — order email zaya na ho. */
+function queueEmail(payload) {
+  try {
+    const q = JSON.parse(localStorage.getItem(EMAIL_QUEUE_KEY) || '[]');
+    if (!Array.isArray(q)) return;
+    q.push({ payload, at: Date.now() });
+    localStorage.setItem(EMAIL_QUEUE_KEY, JSON.stringify(q.slice(-20)));
+  } catch (e) { /* storage unavailable */ }
+}
+
+async function flushEmailQueue() {
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(EMAIL_QUEUE_KEY) || '[]'); } catch (e) { return; }
+  if (!Array.isArray(q) || !q.length) return;
+
+  const pending = [];
+  for (const item of q) {
+    const ok = await postToFormSubmit(item.payload);
+    if (!ok) pending.push(item);
+  }
+  try {
+    if (pending.length) localStorage.setItem(EMAIL_QUEUE_KEY, JSON.stringify(pending.slice(-20)));
+    else localStorage.removeItem(EMAIL_QUEUE_KEY);
+  } catch (e) { /* ignore */ }
+}
+
+window.addEventListener('online', flushEmailQueue);
+flushEmailQueue();
 
 document.querySelectorAll('[data-inquiry]').forEach((form) => {
   const note = form.parentElement.querySelector('[data-inquiry-note]');
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const input = form.querySelector('input, textarea');
     const msg = (input && input.value || '').trim();
@@ -1013,25 +1079,26 @@ document.querySelectorAll('[data-inquiry]').forEach((form) => {
 
     if (note) note.textContent = 'Sending your inquiry…';
 
-    /* Email par forward */
-    fetch('https://formsubmit.co/ajax/' + INQUIRY_EMAIL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        _subject: 'North Fits — New Customer Inquiry',
-        _template: 'table',
-        _captcha: 'false',
-        Inquiry: msg,
-        Page: location.pathname.split('/').pop() || 'index.html',
-        Sent: new Date().toLocaleString()
-      })
-    }).then(() => {
-      if (note) note.textContent = 'Inquiry sent ✅ — our team will reply to you by email soon.';
-    }).catch(() => {
-      if (note) note.textContent = 'Could not send — please try again in a moment.';
+    const sent = await postToFormSubmit({
+      _subject: 'North Fits - New Customer Inquiry',
+      Inquiry: msg,
+      Page: location.pathname.split('/').pop() || 'index.html',
+      Sent: new Date().toLocaleString()
     });
 
-    form.reset();
+    if (note) {
+      note.textContent = sent
+        ? 'Inquiry sent ✅ — our team will reply to you by email soon.'
+        : 'Could not send — please try again in a moment.';
+    }
+    /* Fail hon par text bhi rehne do taake customer dobara na likhe */
+    if (sent) form.reset();
+    else queueEmail({
+      _subject: 'North Fits - New Customer Inquiry',
+      Inquiry: msg,
+      Page: location.pathname.split('/').pop() || 'index.html',
+      Sent: new Date().toLocaleString()
+    });
   });
 });
 
@@ -1635,6 +1702,7 @@ function buildReceiptPopup(d) {
             </div>
 
             <p class="rc-note">Delivery charges will be confirmed by our team after order confirmation.</p>
+            <p class="rc-note rc-email-note" data-rc-email-note style="display:none"></p>
           </div>
 
           <footer class="rc-foot">
@@ -1696,7 +1764,7 @@ function showReceiptPopup(d) {
 }
 
 /* ---------- Order email — FormSubmit ke zariye (inquiry jaisa hi) ---------- */
-function sendOrderEmail(d) {
+async function sendOrderEmail(d) {
   try {
     const lines = [];
     lines.push('Order No: ' + d.orderNumber);
@@ -1725,17 +1793,25 @@ function sendOrderEmail(d) {
     lines.push('');
     lines.push('Delivery charges will be confirmed by our team after order confirmation.');
 
-    fetch('https://formsubmit.co/ajax/' + INQUIRY_EMAIL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        _subject: 'North Fits — New Order ' + d.orderNumber,
-        _template: 'table',
-        _captcha: 'false',
-        Order: lines.join('\n')
-      })
-    }).catch(() => { /* email fail — receipt popup phir bhi order dikhata hai */ });
-  } catch (e) { /* ignore */ }
+    const payload = {
+      _subject: 'North Fits - New Order ' + d.orderNumber,
+      Order: lines.join('\n')
+    };
+    const sent = await postToFormSubmit(payload);
+
+    if (!sent) {
+      /* Email fail hua to order zaya mat karo — queue mein rakho aur
+         receipt par bhi clear note dikhao. */
+      queueEmail(payload);
+      const note = document.querySelector('[data-rc-email-note]');
+      if (note) {
+        note.textContent = 'Order placed. Email notification is pending — please quote ' + d.orderNumber + ' if you contact us.';
+        note.style.display = 'block';
+      }
+    }
+  } catch (e) {
+    console.warn('Order email build fail:', e && e.message ? e.message : e);
+  }
 }
 
 function closeReceipt() {
