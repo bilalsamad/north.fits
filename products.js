@@ -229,7 +229,14 @@ const NF_PRODUCTS = [
     insta: '', // Instagram detailing post ka link yahan paste karo (khaali = button nahi dikhega)
     locations: ['new', 'outfits', 'collections'],
     images: [
-     'uploads/product-10-1', 'uploads/product-10-2', 'uploads/product-10-3', 'uploads/product-10-4', 'uploads/product-10-5', 'uploads/product-10-6', 'uploads/product-10-7', 'uploads/product-10-8'
+     'uploads/product-10-1.jpg',
+     'uploads/product-10-2.jpg',
+     'uploads/product-10-3.jpg',
+     'uploads/product-10-4.jpg',
+     'uploads/product-10-5.jpg',
+     'uploads/product-10-6.jpg',
+     'uploads/product-10-7.jpg',
+     'uploads/product-10-8.jpg'
     ]
   }
 ];
