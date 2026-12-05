@@ -71,6 +71,26 @@ const NF_PRODUCTS = [
       'Dark Grey': 'uploads/product-9-5.jpeg'
     }
   },
+    {
+    name: 'Signature Hoodie'
+    price: 1650,
+    visual: 'visual-fabric',
+    colors: [
+      { name: 'Forest green', hex: '#F3EFE6' },
+      { name: 'Beidge', hex: '#C49A28' },
+      { name: 'Navy Blue', hex: '#FFFFFF' },
+      { name: 'Camel', hex: '#735C40' }
+    ],
+    sizes: ['M', 'L', 'XL'],
+    new: true,
+    desc: 'Soft, slightly thick cotton-type fabric with a relaxed fit, designed for everyday comfort and a clean, premium streetwear look.',
+    insta: '', // Instagram detailing post ka link yahan paste karo (khaali = button nahi dikhega)
+    locations: ['new', 'trousers', 'collections'],
+    images: [
+      'uploads/product4-1.jpeg',
+      'uploads/product4-2.jpeg'
+    ]
+  },
   {
     name: 'Cotton Relaxed Linen Fitted Trouser',
     category: 'Trousers',
