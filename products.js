@@ -197,5 +197,39 @@ const NF_PRODUCTS = [
       'uploads/product7-1.png',
       'uploads/product7-2.png'
     ]
+  },
+     {
+    name: 'Signature Hoodie',
+    category: 'Outfit',
+    price: 1650,
+    visual: 'visual-fabric',
+    colors: [
+      [
+  {
+    "hex": "#002A00",
+    "name": "Forest Green"
+  },
+  {
+    "hex": "#F7E7EC",
+    "name": "Beige"
+  },
+  {
+    "hex": "#000435",
+    "name": "Navy Blue"
+  },
+  {
+    "hex": "#735C40",
+    "name": "Camel"
+  }
+]
+    ],
+    sizes: ['S', 'M', 'L', 'XL'],
+    new: true,
+    desc: 'Discover our premium hoodies for men and women, available in a wide range of stylish colours. Designed for ultimate comfort, everyday wear, and effortless style.',
+    insta: '', // Instagram detailing post ka link yahan paste karo (khaali = button nahi dikhega)
+    locations: ['new', 'outfits', 'collections'],
+    images: [
+     'uploads/product-10-1', 'uploads/product-10-2', 'uploads/product-10-3', 'uploads/product-10-4', 'uploads/product-10-5', 'uploads/product-10-6', 'uploads/product-10-7', 'uploads/product-10-8'
+    ]
   }
 ];
