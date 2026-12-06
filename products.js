@@ -51,7 +51,7 @@ const NF_PRODUCTS = [
     sizes: ['S', 'M', 'L', 'XL'],
     new: true,
     desc: 'Premium heavy-fabric hoodie with a relaxed fit and clean, minimal detailing — a soft, easy everyday layer that pairs with everything.',
-    insta: 'https://www.instagram.com/reel/DegGAcRC1p3/?mdxt=dWI4cDl3bWhjZDdt',
+    insta: 'https://www.instagram.com/p/DgkpZ3CjUbW/?img_index=5&jplx=N3E2ODliNW02dTdr',
     locations: ['new', 'outfits', 'collections'],
     images: [
       'uploads/product2-1.jpg',
