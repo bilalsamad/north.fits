@@ -40,7 +40,7 @@ const NF_PRODUCTS = [
   {
     name: 'Signature Hoodie',
     category: 'Outfit',
-    price: 1650,
+    price: 1400,
      oldPrice: 1950,
     visual: 'visual-fabric',
     colors: [
