@@ -1,0 +1,6 @@
+[data-co-payment] { display: grid; gap: .45rem; min-width: 0; margin: .5rem 0; padding: .65rem .75rem; border: 1px solid var(--beige-500); border-radius: .5rem; }
+[data-co-payment] legend { padding-inline: .25rem; }
+[data-co-payment] label { display: flex; align-items: center; gap: .5rem; }
+.co-field [name="co-payment"] { flex: 0 0 auto; width: auto; margin: 0; accent-color: var(--green-800); }
+[data-co-payment-note]:empty { display: none; }
+.co-delivery [data-co-payment] [hidden], .co-delivery [data-co-payment][hidden] { display: none; }

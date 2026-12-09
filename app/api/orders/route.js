@@ -4,7 +4,7 @@ import { database, hasDatabase, transaction } from '../../../lib/db';
 import { catalogCollection } from '../../../lib/catalog';
 import { deliverOrderEmails } from '../../../lib/order-email';
 import { boundedString, jsonError, sameOrigin } from '../../../lib/http';
-import { deliveryPrice, isCheckoutEmail } from '../../../lib/shop';
+import { deliveryPrice, isCheckoutEmail, paymentAllowed, isKarachi } from '../../../lib/shop';
 
 export const maxDuration = 45;
 
@@ -58,9 +58,15 @@ export async function POST(request) {
 
   let customer;
   try { customer = getCustomer(input.customer); } catch (error) { return jsonError(error.message, 400); }
+  const { paymentMethod } = input;
+  if (!paymentAllowed(customer.city, paymentMethod)) {
+    return jsonError(isKarachi(customer.city)
+      ? 'Choose Cash on Delivery or Online Transfer.'
+      : 'For delivery outside Karachi, full advance payment by Online Transfer is required.', 400);
+  }
   const id = input.key.toLowerCase();
   const lines = input.items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
-  const requestHash = createHash('sha256').update(JSON.stringify([lines, customer])).digest('hex');
+  const requestHash = createHash('sha256').update(JSON.stringify([lines, customer, paymentMethod])).digest('hex');
   const quantities = new Map();
   for (const line of lines) quantities.set(line.slug, (quantities.get(line.slug) ?? 0) + line.qty);
 
@@ -100,7 +106,7 @@ export async function POST(request) {
       );
       const createdAt = new Date();
       const order = {
-        orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery,
+        orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery, paymentMethod,
         total: subtotal + delivery,
         date: createdAt.toLocaleString('en-GB', {
           timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',

@@ -1,5 +1,5 @@
 import { NF_PAKISTAN_CITIES } from '../lib/pakistan-cities';
-import { deliveryPrice, formatPrice, isCheckoutEmail, productPath } from '../lib/shop';
+import { deliveryPrice, formatPrice, isCheckoutEmail, productPath, CASH_ON_DELIVERY, ONLINE_TRANSFER, isKarachi, paymentAllowed, paymentLabel } from '../lib/shop';
 
 function escapeHtml(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -1089,6 +1089,12 @@ export function mountStorefront(PRODUCTS) {
                     aria-describedby="co-city-error" placeholder="Enter your city or town" />
                 </label>
                 <p id="co-city-error" class="co-error" data-co-city-error aria-live="polite"></p>
+                <fieldset class="co-field" data-co-payment hidden>
+                  <legend>Payment method</legend>
+                  <label data-co-cod><input type="radio" name="co-payment" value="${CASH_ON_DELIVERY}" /> Cash on Delivery</label>
+                  <label><input type="radio" name="co-payment" value="${ONLINE_TRANSFER}" /> Online Transfer</label>
+                  <small data-co-payment-note aria-live="polite"></small>
+                </fieldset>
                 <p class="co-error" data-co-submit-error role="alert"></p>
                 <div class="co-del-row">
                   <span>Subtotal</span>
@@ -1146,6 +1152,10 @@ export function mountStorefront(PRODUCTS) {
     wrap.querySelector('[data-co-back]').addEventListener('click', () => goCoStep(checkout.step - 1));
     wrap.querySelector('[data-co-next]').addEventListener('click', nextCoStep);
     wrap.querySelectorAll('.co-field input[type="tel"]').forEach(bindPkPhoneFormat);
+    wrap.querySelector('[data-co-payment]').addEventListener('change', () => {
+      wrap.querySelector('[data-co-submit-error]').textContent = '';
+      renderCoSummary();
+    });
   }
 
   function bindDeliveryCity(wrap) {
@@ -1300,7 +1310,22 @@ export function mountStorefront(PRODUCTS) {
   }
 
   function renderCoSummary() {
-    const { subtotal, delivery, total } = calculateOrderTotals([...cartItems.values()], getDeliveryCity());
+    const city = getDeliveryCity();
+    const { subtotal, delivery, total } = calculateOrderTotals([...cartItems.values()], city);
+    const payment = document.querySelector('[data-co-payment]');
+    const cod = payment.querySelector('[value="' + CASH_ON_DELIVERY + '"]');
+    const transfer = payment.querySelector('[value="' + ONLINE_TRANSFER + '"]');
+    const karachi = isKarachi(city);
+    payment.hidden = !city;
+    payment.disabled = !city;
+    cod.disabled = !karachi;
+    payment.querySelector('[data-co-cod]').hidden = !karachi;
+    if (!karachi) cod.checked = false;
+    if (!city) transfer.checked = false;
+    else if (!karachi) transfer.checked = true;
+    payment.querySelector('[data-co-payment-note]').textContent = !karachi && city
+      ? 'Full payment in advance by online transfer is required before dispatch.'
+      : transfer.checked ? 'Transfer instructions are available by replying to your order confirmation email.' : '';
     document.querySelector('[data-co-subtotal]').textContent = formatPrice(subtotal);
     document.querySelector('[data-co-review-subtotal]').textContent = formatPrice(subtotal);
     document.querySelector('[data-co-ship]').textContent = delivery === null ? '—' : formatPrice(delivery);
@@ -1411,7 +1436,13 @@ export function mountStorefront(PRODUCTS) {
         field.focus();
         return;
       }
-      completeOrder(city);
+      const choice = document.querySelector('input[name="co-payment"]:checked');
+      if (!paymentAllowed(city, choice?.value)) {
+        document.querySelector('[data-co-submit-error]').textContent = 'Choose a payment method to place your order.';
+        document.querySelector('input[name="co-payment"]:enabled')?.focus();
+        return;
+      }
+      completeOrder(city, choice.value);
       return;
     }
     goCoStep(checkout.step + 1);
@@ -1426,7 +1457,7 @@ export function mountStorefront(PRODUCTS) {
     buildCheckout();
     closeCart();
 
-    document.querySelectorAll('[data-co] input, [data-co] textarea').forEach((el) => (el.value = ''));
+    document.querySelectorAll('[data-co] input:not([type=radio]), [data-co] textarea').forEach((el) => (el.value = ''));
     resetDeliveryCity();
     clearCoErrors();
     document.querySelector('[data-co-success]').classList.remove('show');
@@ -1448,7 +1479,7 @@ export function mountStorefront(PRODUCTS) {
     document.querySelector('[data-co-backdrop]')?.classList.remove('open');
     document.body.style.overflow = '';
 
-    document.querySelectorAll('[data-co] input, [data-co] textarea').forEach((el) => (el.value = ''));
+    document.querySelectorAll('[data-co] input:not([type=radio]), [data-co] textarea').forEach((el) => (el.value = ''));
     resetDeliveryCity();
     clearCoErrors();
     goCoStep(0);
@@ -1517,7 +1548,7 @@ export function mountStorefront(PRODUCTS) {
             <div class="rc-body">
               <div class="rc-meta">
                 <span><small>Date</small>${d.date}</span>
-                <span><small>Order Type</small>Regular Order</span>
+                <span><small>Payment Method</small>${escapeHtml(paymentLabel(d.paymentMethod, d.customer.city))}</span>
               </div>
 
               <p class="rc-label">Customer Details</p>
@@ -1555,7 +1586,10 @@ export function mountStorefront(PRODUCTS) {
 
             <footer class="rc-foot">
               <h4>Thank You for Shopping with North Fits!</h4>
-              <p>Your order has been received — our team will contact you for confirmation.</p>
+              <p>${d.paymentMethod === ONLINE_TRANSFER
+                ? (!isKarachi(d.customer.city) ? 'Full advance payment is required before dispatch. Reply to your confirmation email for transfer instructions.'
+                  : 'Reply to your confirmation email for online transfer instructions.')
+                : 'Your order has been received. Payment is due on delivery.'}</p>
               <div class="rc-social">
                 <small>— Follow Us —</small>
                 <a href="https://instagram.com/north._fits" target="_blank" rel="noopener noreferrer">Instagram · north._fits</a>
@@ -1713,10 +1747,10 @@ export function mountStorefront(PRODUCTS) {
     /* Date / type */
     let y = HEAD_H + 34;
     text('DATE', PAD, y, '600 10.5px Jost, Arial, sans-serif', MUTED);
-    text('ORDER TYPE', W - PAD, y, '600 10.5px Jost, Arial, sans-serif', MUTED, 'right');
+    text('PAYMENT METHOD', W - PAD, y, '600 10.5px Jost, Arial, sans-serif', MUTED, 'right');
     y += 16;
     text(d.date, PAD, y, '400 13.5px Jost, Arial, sans-serif', GREEN);
-    text('Regular Order', W - PAD, y, '400 13.5px Jost, Arial, sans-serif', GREEN, 'right');
+    text(paymentLabel(d.paymentMethod, d.customer.city), W - PAD, y, '400 13.5px Jost, Arial, sans-serif', GREEN, 'right');
     y += 20;
     dash(y);
 
@@ -1816,7 +1850,7 @@ export function mountStorefront(PRODUCTS) {
     return c.toDataURL('image/png');
   }
 
-  async function completeOrder(city) {
+  async function completeOrder(city, paymentMethod) {
     if (checkout.processing) return;
     checkout.processing = true;
     const success = document.querySelector('[data-co-success]');
@@ -1834,7 +1868,7 @@ export function mountStorefront(PRODUCTS) {
       const { customer, total } = buildReceiptData(items, city);
       const lines = items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
       const orderFingerprint = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-        new TextEncoder().encode(JSON.stringify([customer, lines])))), byte => byte.toString(16).padStart(2, '0')).join('');
+        new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod])))), byte => byte.toString(16).padStart(2, '0')).join('');
       const storageKey = 'nf-order-' + orderFingerprint;
       let key = crypto.randomUUID();
       try {
@@ -1843,7 +1877,7 @@ export function mountStorefront(PRODUCTS) {
       } catch {}
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total }),
+        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total, paymentMethod }),
         signal: AbortSignal.timeout(15000),
       });
       const result = await response.json();

@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { isAdmin } from '../../../lib/admin-session';
 import { database } from '../../../lib/db';
-import { formatPrice } from '../../../lib/shop';
+import { formatPrice, paymentLabel } from '../../../lib/shop';
 import AdminNavigation from '../../../components/AdminNavigation';
 
 export const dynamic = 'force-dynamic';
@@ -46,7 +46,7 @@ export default async function SalesPage({ searchParams }) {
         <div><dt>Delivery charges</dt><dd>{formatPrice(history.totals.delivery)}</dd></div>
         <div><dt>Placed order value</dt><dd>{formatPrice(history.totals.total)}</dd></div>
       </dl>
-      <p>Totals reflect orders placed, including cash-on-delivery orders.</p>
+      <p>Totals reflect placed orders. Online transfers may still be pending.</p>
       <h2>Sales by product</h2>
       {history.productSales.length ? <div className="admin-table-wrap">
         <table className="admin-table">
@@ -65,9 +65,9 @@ export default async function SalesPage({ searchParams }) {
         <ul>{order.items.map((item, index) => <li key={index}>
           {item.name} · {item.size} · {item.colorName} × {item.qty}
         </li>)}</ul>
-        <p>Delivery {formatPrice(order.delivery)}</p>
+        <p>Delivery {formatPrice(order.delivery)} · {paymentLabel(order.paymentMethod, order.customer.city)}</p>
         <p>{email?.sentAt ? 'Order email sent' : email ? 'Order email pending' : 'Order email status unavailable'}</p>
-        <a href={'/northmanage.html/orders/' + encodeURIComponent(_id) + '/receipt'}>View invoice / receipt</a>
+        <a href={'/northmanage.html/orders/' + encodeURIComponent(_id) + '/receipt'}>Preview / download receipt</a>
       </details>)}
       {history.pageCount > 1 && <nav className="admin-pagination" aria-label="Order history pages">
         {history.page > 1 && <a href={'/northmanage.html/sales?ordersPage=' + (history.page - 1)}>Newer orders</a>}

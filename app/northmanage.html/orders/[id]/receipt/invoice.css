@@ -1,0 +1,12 @@
+.admin-invoice { padding-block: 1.5rem 3rem; }
+.admin-invoice-tools { margin-block-end: 1rem; }
+.admin-invoice-tools .btn { margin: .55rem .5rem .2rem 0; }
+.admin-invoice-preview { display: grid; gap: 1rem; max-width: 52rem; }
+.admin-invoice-preview img { display: block; width: 100%; height: auto; border: 1px solid #deded9; background: #fff; }
+@page { size: 7in 5in; margin: 0; }
+@media print {
+  .admin-invoice, .admin-invoice-preview { display: block; width: 7in; max-width: none; padding: 0; margin: 0; }
+  .admin-invoice-tools { display: none; }
+  .admin-invoice-preview img { width: 7in; height: 5in; border: 0; break-after: page; }
+  .admin-invoice-preview img:last-child { break-after: auto; }
+}

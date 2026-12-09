@@ -1,3 +1,4 @@
+import './checkout-payment.css';
 import { StoreHeader, StoreFooter } from './StoreChrome';
 import StoreInteractions from './StoreInteractions';
 
