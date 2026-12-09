@@ -40,8 +40,8 @@ const NF_PRODUCTS = [
   {
     name: 'Signature Hoodie',
     category: 'Outfit',
-    price: 1400,
-     oldPrice: 1950,
+    price: 1450,
+    oldPrice: 1650,
     visual: 'visual-fabric',
     colors: [
       { name: 'Dark Green', hex: '#002A00' },
