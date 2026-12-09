@@ -1,0 +1,61 @@
+.admin-nav, .admin-section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .65rem;
+}
+.admin-nav {
+  padding-block: .85rem;
+  margin-block: 1rem 1.5rem;
+  border-block: 1px solid var(--beige-500);
+}
+.admin-nav .btn, .admin-section-heading .btn, .admin-product-links .btn {
+  min-height: 2.4rem;
+  padding: .45rem .75rem;
+  font-size: .8rem;
+}
+.admin-sign-out { margin-inline-start: auto; }
+.admin-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.admin-catalog, .admin .admin-editor {
+  padding: clamp(.85rem, 2vw, 1.4rem);
+  border: 1px solid var(--beige-500);
+  border-radius: 8px;
+  min-width: 0;
+  align-self: start;
+}
+.admin-section-heading { justify-content: space-between; margin-bottom: .75rem; }
+.admin-section-heading h2, .admin .admin-editor h2 { margin: 0; }
+.admin-search { display: grid; gap: .35rem; }
+.admin-product-list { list-style: none; padding: 0; margin: .75rem 0 0; }
+.admin-product, .admin-product-preview {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: .7rem;
+  padding: .7rem 0;
+  border-block-end: 1px solid var(--beige-500);
+}
+.admin-product-photo {
+  width: 3.5rem;
+  aspect-ratio: 4 / 5;
+  border-radius: .3rem;
+  overflow: hidden;
+  background: var(--beige-200);
+}
+.admin-product-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.admin-product-info, .admin-product-preview > div:last-child { display: grid; gap: .2rem; overflow-wrap: anywhere; }
+.admin-product-info span, .admin-product-status, .admin-product-preview small { font-size: .8rem; }
+.admin-product-links { grid-column: 2; display: flex; gap: .7rem; align-items: center; flex-wrap: wrap; font-size: .8rem; }
+.admin-product-links .btn { text-decoration: none; margin: 0; }
+.admin-product-links a { text-decoration: underline; }
+.admin-product-preview { padding: .65rem; border: 0; border-radius: .4rem; background: var(--beige-200); }
+.admin-product-preview .admin-product-photo { width: 4.25rem; }
+.admin-orders h2 { margin-block: 1.5rem .75rem; }
+.admin-table-wrap { overflow-x: auto; }
+.admin-table { width: 100%; border-collapse: collapse; }
+.admin-table th, .admin-table td { padding: .65rem .55rem; border-bottom: 1px solid var(--beige-500); text-align: start; }
+.admin-table td { white-space: nowrap; }
+@media (max-width: 720px) {
+  .admin-grid { grid-template-columns: 1fr; gap: 1rem; }
+  .admin-sign-out { margin-inline-start: 0; }
+}

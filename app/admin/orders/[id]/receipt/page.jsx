@@ -17,7 +17,7 @@ export default async function OrderReceiptPage({ params }) {
   const customer = order.customer;
 
   return <main className="container admin admin-receipt-page">
-    <nav className="admin-receipt-actions"><a href="/admin.html">Back to order history</a><PrintReceipt /></nav>
+    <nav className="admin-receipt-actions"><a href="/admin/sales">Back to order history</a><PrintReceipt /></nav>
     <h1>North Fits order receipt</h1>
     <p>{order.orderNumber} · {order.date}</p>
     <section aria-label="Customer and shipping">
