@@ -1,6 +1,6 @@
 # North Fits Copy
 
-Next.js storefront and admin for the separate Northfits-Copy repository.
+Next.js storefront and admin for the separate `north.fits` repository.
 
 ## Local setup
 
@@ -30,8 +30,20 @@ The admin order list is the source for persisted orders.
 
 ## Domain and SEO
 
-Set `SITE_URL` to the site's final public origin when you have one. It supplies
-canonical URLs, share metadata, product structured data and the sitemap origin.
-The previous `.html` storefront URLs redirect to their new routes. After a
-deployment is created in the future, use the DNS records provided by that
-hosting project for the domain you own.
+Set `SITE_URL` to the final public origin, for example `https://your-domain.store`,
+in the production deployment and redeploy. It supplies canonical URLs,
+Open Graph and Twitter share cards, product and breadcrumb structured data,
+and the sitemap. Without `SITE_URL`, and on Vercel preview deployments,
+pages request no indexing and the sitemap remains empty.
+
+Verify the domain property in Google Search Console with the DNS TXT record
+it provides. For HTML-tag verification of a URL-prefix property, set the
+optional `GOOGLE_SITE_VERIFICATION` to the tag's content value and redeploy.
+Submit `https://your-domain.store/sitemap.xml` after the production site and
+database are live. Check one live product with URL Inspection and Rich Results
+Test. Structured offers display the catalog price in PKR when the database is
+configured.
+
+The previous storefront `.html` URLs redirect to their new routes. The admin
+login is excluded from search indexing. Use the DNS records supplied by the
+hosting project when connecting a domain.

@@ -1,7 +1,9 @@
 import { notFound } from 'next/navigation';
 import { getProduct, getProducts } from '../../../../lib/catalog';
-import { seoMetadata, siteOrigin } from '../../../../lib/site';
-import { productPath, formatPrice } from '../../../../lib/shop';
+import { isIndexableSite, seoMetadata, siteOrigin } from '../../../../lib/site';
+import { hasDatabase } from '../../../../lib/db';
+import { SITE_NAME, productPath, formatPrice } from '../../../../lib/shop';
+import JsonLd from '../../../../components/JsonLd';
 import Store from '../../../../components/Store';
 import ProductImages from '../../../../components/ProductImages';
 
@@ -10,7 +12,8 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata({ params }) {
   const product = await getProduct((await params).slug);
   if (!product) notFound();
-  return seoMetadata(productPath(product.slug), product.name, product.desc || product.name, product.images.slice(0, 1));
+  const description = product.desc || `Shop ${product.name} from North Fits, with delivery across Pakistan.`;
+  return seoMetadata(productPath(product.slug), product.name, description, product.images[0]);
 }
 
 export default async function ProductPage({ params }) {
@@ -19,20 +22,44 @@ export default async function ProductPage({ params }) {
   const products = await getProducts();
   const origin = siteOrigin();
   const path = productPath(product.slug);
-  const structuredData = origin && {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: product.name,
-    description: product.desc,
-    image: product.images.map(image => origin + image),
-    brand: { '@type': 'Brand', name: 'North Fits' },
-    offers: {
-      '@type': 'Offer', url: origin + path, price: product.price, priceCurrency: 'PKR',
-          },
-  };
+  const categoryPath = product.category === 'Trousers' ? '/bottoms' : '/tops';
+  const categoryName = product.category === 'Trousers' ? 'Bottoms' : 'Tops';
+  const breadcrumbs = [
+    { name: 'Home', path: '/' },
+    { name: categoryName, path: categoryPath },
+    { name: product.name, path },
+  ];
+  const structuredData = isIndexableSite() && [
+    {
+      '@type': 'Product',
+      name: product.name,
+      url: origin + path,
+      ...(product.desc && { description: product.desc }),
+      ...(product.images.length > 0 && { image: product.images.map(image => origin + image) }),
+      brand: { '@type': 'Brand', name: SITE_NAME },
+      ...(hasDatabase() && { offers: {
+        '@type': 'Offer',
+        url: origin + path,
+        price: product.price,
+        priceCurrency: 'PKR',
+      } }),
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs.map((crumb, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: crumb.name,
+        item: origin + crumb.path,
+      })),
+    },
+  ];
   return <Store current={path} products={products}>
     <main className="product-detail container">
-      <a className="text-link" href="/collections">Back to collections</a>
+      <nav aria-label="Breadcrumb" className="crumb">
+        <a href="/">Home</a>{' / '}<a href={categoryPath}>{categoryName}</a>{' / '}
+        <span aria-current="page">{product.name}</span>
+      </nav>
       <div className="product-detail-grid">
         <ProductImages product={product} />
         <section>
@@ -56,9 +83,7 @@ export default async function ProductPage({ params }) {
           </form>
         </section>
       </div>
-      {structuredData && <script type="application/ld+json" dangerouslySetInnerHTML={{
-        __html: JSON.stringify(structuredData).replace(/</g, '\\u003c'),
-      }} />}
+      {structuredData && <JsonLd data={{ '@context': 'https://schema.org', '@graph': structuredData }} />}
     </main>
   </Store>;
 }

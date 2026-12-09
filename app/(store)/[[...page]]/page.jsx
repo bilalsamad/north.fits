@@ -1,39 +1,49 @@
 import { notFound } from 'next/navigation';
 import { getProducts } from '../../../lib/catalog';
-import { seoMetadata } from '../../../lib/site';
+import { isIndexableSite, seoMetadata, siteOrigin, SITE_LOGO, storefrontPages } from '../../../lib/site';
+import { SITE_NAME } from '../../../lib/shop';
 import * as Pages from '../../../components/ShopPages';
+import JsonLd from '../../../components/JsonLd';
 import Store from '../../../components/Store';
 
 export const dynamic = 'force-dynamic';
 
-const pages = {
-  '': [Pages.IndexPageContent, 'North Fits', 'Shop North Fits hoodies, tops and tailored trousers in Pakistan.'],
-  about: [Pages.AboutPageContent, 'About', 'Meet North Fits, the Pakistani clothing brand for premium wardrobe essentials.'],
-  arrivals: [Pages.ArrivalsPageContent, 'New Arrivals', 'Shop the latest North Fits outfits, hoodies and trousers.'],
-  bottoms: [Pages.BottomsPageContent, 'Bottoms', 'Explore the North Fits collection of tailored and relaxed-fit trousers.'],
-  tops: [Pages.TopsPageContent, 'Tops', 'Explore signature hoodies and outfits from North Fits.'],
-  collections: [Pages.CollectionsPageContent, 'Collections', 'Explore the full North Fits clothing collection.'],
+const content = {
+  '/': Pages.IndexPageContent,
+  '/about': Pages.AboutPageContent,
+  '/arrivals': Pages.ArrivalsPageContent,
+  '/bottoms': Pages.BottomsPageContent,
+  '/tops': Pages.TopsPageContent,
+  '/collections': Pages.CollectionsPageContent,
 };
 
-async function pageKey(params) {
+async function pathname(params) {
   const { page = [] } = await params;
-  const key = page.join('/');
-  if (!Object.hasOwn(pages, key)) notFound();
-  return key;
+  const path = '/' + page.join('/');
+  if (!Object.hasOwn(storefrontPages, path)) notFound();
+  return path;
 }
 
 export async function generateMetadata({ params }) {
-  const key = await pageKey(params);
-  const [, title, description] = pages[key];
-  const metadata = seoMetadata('/' + key, title, description);
-  return key ? metadata : { ...metadata, title: { absolute: title } };
+  const path = await pathname(params);
+  const { title, description } = storefrontPages[path];
+  return seoMetadata(path, title, description);
 }
 
 export default async function ShopPage({ params }) {
-  const key = await pageKey(params);
-  const [Content] = pages[key];
+  const path = await pathname(params);
+  const Content = content[path];
   const products = await getProducts();
-  return <Store current={'/' + key} products={products}>
+  const origin = siteOrigin();
+  return <Store current={path} products={products}>
     <Content products={products} />
+    {path === '/' && isIndexableSite() && <JsonLd data={{
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': origin + '/#organization',
+      name: SITE_NAME,
+      url: origin + '/',
+      logo: origin + SITE_LOGO,
+    }} />}
   </Store>;
 }

@@ -1,14 +1,19 @@
 import './globals.css';
-import { siteOrigin } from '../lib/site';
+import { SITE_LOGO, STORE_DESCRIPTION, isIndexableSite, siteOrigin } from '../lib/site';
 
 const origin = siteOrigin();
+
 export const metadata = {
   metadataBase: origin ? new URL(origin) : undefined,
   title: { default: 'North Fits', template: '%s | North Fits' },
-  description: 'Shop North Fits hoodies, tops and tailored trousers in Pakistan.',
-  icons: { icon: '/NORTH%20FITS%20LOGO.png' },
+  description: STORE_DESCRIPTION,
+  icons: { icon: SITE_LOGO },
+  robots: { index: isIndexableSite(), follow: true },
+  verification: isIndexableSite() && process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
 };
 
 export default function Layout({ children }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en-PK"><body>{children}</body></html>;
 }

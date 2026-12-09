@@ -5,6 +5,10 @@ export default {
   async redirects() {
     return Object.entries(pages).map(([old, destination]) => ({ source: '/' + old + '.html', destination, permanent: true }));
   },
+  async headers() {
+    const headers = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
+    return [{ source: '/admin', headers }, { source: '/admin.html', headers }];
+  },
   async rewrites() {
     return [{ source: '/admin.html', destination: '/admin' }];
   },

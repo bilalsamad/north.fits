@@ -85,7 +85,7 @@ export function IndexPageContent({ products }) {
                 <p>{"Premium heavy fabric · Relaxed fit · Everyday layer"}</p>
               </div>
             </a>
-            <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"1"}>
+            <a href="/tops" className="collection-item">
               <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign2.jpg') center/contain no-repeat"}}>
                 <span className={"collection-chip"}>{"Shop Tops"}</span>
               </div>
@@ -288,7 +288,7 @@ export function CollectionsPageContent({ products }) {
                 <p>{"Premium heavy fabric · Relaxed fit · Everyday layer"}</p>
               </div>
             </a>
-            <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"1"}>
+            <a href="/tops" className="collection-item">
               <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign2.jpg') center/contain no-repeat"}}>
                 <span className={"collection-chip"}>{"Shop Tops"}</span>
               </div>
