@@ -1,5 +1,5 @@
 import { NF_PAKISTAN_CITIES } from '../lib/pakistan-cities';
-import { deliveryPrice, formatPrice, productPath } from '../lib/shop';
+import { deliveryPrice, formatPrice, isCheckoutEmail, productPath } from '../lib/shop';
 
 function escapeHtml(value) {
   const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -1046,8 +1046,12 @@ export function mountStorefront(PRODUCTS) {
                 <label class="co-field">Contact Number
                   <input data-co-contact type="tel" inputmode="numeric" placeholder="03xx-xxxxxxx" autocomplete="tel" />
                 </label>
+                <label class="co-field">Email address
+                  <input data-co-email type="email" autocomplete="email" autocapitalize="none" maxlength="254" required placeholder="you@example.com" />
+                  <small>We’ll send your order confirmation to this address.</small>
+                </label>
               </div>
-              <p class="co-error" data-co-error></p>
+              <p class="co-error" data-co-error aria-live="polite"></p>
             </section>
 
             <section class="co-slide" data-co-slide="2">
@@ -1376,6 +1380,15 @@ export function mountStorefront(PRODUCTS) {
       }
       contact.classList.remove('co-invalid');
     }
+    if (sels.includes('data-co-email')) {
+      const email = document.querySelector('[data-co-email]');
+      if (!isCheckoutEmail(email.value.trim())) {
+        email.classList.add('co-invalid');
+        email.focus();
+        if (err1) err1.textContent = 'Enter a valid email address for your order confirmation.';
+        return false;
+      }
+    }
     if (err1) err1.textContent = '';
     if (err2) err2.textContent = '';
     return true;
@@ -1385,7 +1398,7 @@ export function mountStorefront(PRODUCTS) {
     if (checkout.processing) return;
     ensureAudio();
 
-    if (checkout.step === 1 && !validateCoForm(['data-co-name', 'data-co-whatsapp', 'data-co-contact'])) return;
+    if (checkout.step === 1 && !validateCoForm(['data-co-name', 'data-co-whatsapp', 'data-co-contact', 'data-co-email'])) return;
     if (checkout.step === 2 && !validateCoForm(['data-co-address', 'data-co-landmark'])) return;
 
     if (checkout.step === 3) {
@@ -1443,12 +1456,6 @@ export function mountStorefront(PRODUCTS) {
 
   const delay = (ms) => new Promise((r) => setTimeout(r, ms));
 
-  /* =========================================================
-     ORDER EMAIL — har order FormSubmit ke zariye business Gmail
-     par automatically chala jata hai (WhatsApp order system
-     website se hata diya gaya hai).
-     ========================================================= */
-
   function getCoValue(sel) {
     const el = document.querySelector(sel);
     return el ? String(el.value || '').trim() : '';
@@ -1468,6 +1475,7 @@ export function mountStorefront(PRODUCTS) {
         name: getCoValue('[data-co-name]'),
         whatsapp: getCoValue('[data-co-whatsapp]'),
         contact: getCoValue('[data-co-contact]'),
+        email: getCoValue('[data-co-email]'),
         address: getCoValue('[data-co-address]'),
         landmark: getCoValue('[data-co-landmark]'),
         postal: getCoValue('[data-co-postal]'),
@@ -1542,7 +1550,7 @@ export function mountStorefront(PRODUCTS) {
                 <div class="rc-row rc-total"><span>Total</span><b>${formatPrice(d.total)}</b></div>
               </div>
 
-              <p class="rc-note rc-email-note" data-rc-email-note style="display:none"></p>
+              ${d.customer.email ? `<p class="rc-note rc-email-note">Confirmation email requested for <strong>${escapeHtml(d.customer.email)}</strong>.</p>` : ''}
             </div>
 
             <footer class="rc-foot">

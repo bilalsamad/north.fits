@@ -23,6 +23,7 @@ export default async function OrderReceiptPage({ params }) {
     <section aria-label="Customer and shipping">
       <h2>Delivery details</h2>
       <p>{customer.name} · {customer.whatsapp} · {customer.contact}</p>
+      {customer.email && <p>{customer.email}</p>}
       <p>{customer.address}</p>
       <p>{customer.landmark} · {customer.city} {customer.postal}</p>
     </section>

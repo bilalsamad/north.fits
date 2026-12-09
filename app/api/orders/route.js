@@ -2,13 +2,15 @@ import { createHash } from 'node:crypto';
 import { after } from 'next/server';
 import { database, hasDatabase, transaction } from '../../../lib/db';
 import { catalogCollection } from '../../../lib/catalog';
-import { deliverOrderEmail } from '../../../lib/order-email';
+import { deliverOrderEmails } from '../../../lib/order-email';
 import { boundedString, jsonError, sameOrigin } from '../../../lib/http';
-import { deliveryPrice } from '../../../lib/shop';
+import { deliveryPrice, isCheckoutEmail } from '../../../lib/shop';
 
 export const maxDuration = 45;
 
 function getCustomer(input) {
+  const email = typeof input?.email === 'string' ? input.email.trim() : '';
+  if (!isCheckoutEmail(email)) throw new Error('Enter a valid email address for your order confirmation.');
   const phone = value => {
     const digits = boundedString(value, 11, 25).replace(/\D/g, '');
     if (!/^03\d{9}$/.test(digits)) throw new Error('Enter a valid Pakistani mobile number.');
@@ -18,6 +20,7 @@ function getCustomer(input) {
     name: boundedString(input?.name, 1, 120),
     whatsapp: phone(input?.whatsapp),
     contact: phone(input?.contact),
+    email,
     address: boundedString(input?.address, 1, 500),
     landmark: boundedString(input?.landmark, 1, 180),
     postal: boundedString(input?.postal, 0, 20),
@@ -104,13 +107,15 @@ export async function POST(request) {
         }),
       };
       await orders.insertOne({
-        _id: id, requestHash, createdAt, order, email: { attempts: 0, nextAttemptAt: createdAt },
+        _id: id, requestHash, createdAt, order,
+        email: { attempts: 0, nextAttemptAt: createdAt },
+        customerEmail: { attempts: 0, nextAttemptAt: createdAt },
       }, opts);
       return { order, created: true };
     });
 
     after(async () => {
-      try { await deliverOrderEmail(id); } catch { console.error('Order email delivery failed'); }
+      try { await deliverOrderEmails(id); } catch { console.error('Order email delivery failed'); }
     });
     return Response.json(result, { status: result.created ? 201 : 200 });
   } catch (error) {
