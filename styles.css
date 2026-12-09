@@ -2375,99 +2375,34 @@ body.nav-open { overflow: hidden; }
 
 .co-del-row strong { font-family: var(--serif); color: var(--green-900); font-size: 1.05rem; }
 
-.co-del-row select {
-  font-family: inherit;
-  font-size: 0.86rem;
+.co-delivery [hidden],
+.co-delivery .co-error:empty {
+  display: none;
+}
+
+.co-delivery input[aria-invalid="true"] {
+  border-color: #a94028;
+}
+
+.co-city-options {
+  max-height: 9rem;
+  overflow-y: auto;
   background: var(--cream);
   border: 1px solid rgba(18, 43, 30, 0.22);
   border-radius: 10px;
-  padding: 0.5rem 0.7rem;
-  color: var(--green-800);
-  max-width: 62%;
+}
+
+.co-city-option {
+  padding: 0.55rem 0.75rem;
+  color: var(--green-900);
+  font-size: 0.9rem;
   cursor: pointer;
 }
 
-.co-del-row select:focus { outline: none; border-color: var(--green-600); }
-
-.co-del-note {
-  font-size: 0.76rem;
-  color: var(--green-700);
-  background: var(--beige-100);
-  border-left: 3px solid var(--beige-500);
-  padding: 0.6rem 0.8rem;
-  border-radius: 8px;
-  line-height: 1.55;
-}
-
-/* ---------- FREE DELIVERY highlight — Rs. 5,000+ (Karachi offer) ---------- */
-.co-free {
-  display: none;
-  align-items: flex-start;
-  gap: 0.75rem;
-  margin: 0 0 0.95rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #0e2318 0%, #17392a 60%, #24503a 100%);
-  border: 1px solid rgba(242, 217, 141, 0.55);
-  box-shadow: 0 10px 28px rgba(14, 35, 24, 0.25), 0 0 18px rgba(242, 217, 141, 0.16);
-  position: relative;
-  overflow: hidden;
-  animation: luckyIn 0.5s ease both;
-}
-
-.co-free.show { display: flex; }
-
-/* chalti hui golden shimmer — premium feel */
-.co-free::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.18) 48%, transparent 62%);
-  transform: translateX(-130%);
-  animation: luckyShine 3.4s ease-in-out infinite;
-  pointer-events: none;
-}
-
-.co-free-icon {
-  font-size: 1.4rem;
-  line-height: 1;
-  filter: drop-shadow(0 0 10px rgba(242, 217, 141, 0.65));
-  animation: luckyPulse 1.9s ease-in-out infinite;
-}
-
-.co-free-copy strong {
-  display: block;
-  color: #f2d98d;
-  font-size: 0.68rem;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  font-weight: 700;
-  margin-bottom: 0.28rem;
-}
-
-.co-free-copy p {
-  margin: 0;
-  color: #ece5d2;
-  font-size: 0.82rem;
-  line-height: 1.55;
-}
-
-.co-free-copy b { color: #ffe9a8; font-weight: 600; }
-
-/* Delivery Charges row jab FREE ho */
-.co-del-row strong.is-free {
-  font-family: var(--sans);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #ffe9a8;
-  background: linear-gradient(135deg, #12331f, #1d5137);
-  border: 1px solid rgba(242, 217, 141, 0.5);
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(14, 35, 24, 0.2);
-  animation: luckyIn 0.45s ease both;
+.co-city-option:hover,
+.co-city-option[aria-selected="true"] {
+  color: var(--cream);
+  background: var(--green-800);
 }
 
 /* Footer */

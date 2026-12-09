@@ -1062,15 +1062,7 @@ updateCartUI();
    NORTH FITS — Checkout Flow
    ========================================================= */
 
-const CITIES = [
-  'Karachi',
-  'Lahore',
-  'Islamabad / Rawalpindi',
-  'Faisalabad',
-  'Multan',
-  'Sialkot / Gujranwala',
-  'Other City (Pakistan)'
-];
+const DELIVERY_RATES = { karachi: 300, other: 550 };
 
 const CO_STEPS = ['Items', 'Contact', 'Address', 'Confirm'];
 
@@ -1078,7 +1070,7 @@ const CO_STEPS = ['Items', 'Contact', 'Address', 'Confirm'];
    CHECKOUT — normal order flow (pre-order / lucky-draw / VIP
    15% discount system website se hata diya gaya hai).
    ========================================================= */
-const checkout = { step: 0, processing: false };
+const checkout = { step: 0, processing: false, city: null };
 
 let audioCtx = null;
 function ensureAudio() {
@@ -1133,7 +1125,6 @@ function buildCheckout() {
             <h4 class="co-slide-title">Item Summary</h4>
             <ul class="co-items" data-co-items></ul>
             <div class="co-total-row"><span>Subtotal</span><strong data-co-subtotal>Rs. 0</strong></div>
-            <div class="co-total-row co-net-row"><span>Total</span><strong data-co-net>Rs. 0</strong></div>
           </section>
 
           <section class="co-slide" data-co-slide="1">
@@ -1175,25 +1166,30 @@ function buildCheckout() {
             <h4 class="co-slide-title">Order Summary</h4>
             <ul class="co-items" data-co-review></ul>
             <div class="co-delivery">
-              <div class="co-free" data-co-free>
-                <span class="co-free-icon">🎉</span>
-                <div class="co-free-copy">
-                  <strong>Free Delivery Unlocked</strong>
-                  <p>As our offer — shop over <b>Rs. 5,000</b> and your delivery in <b>Karachi</b> is completely <b>FREE</b>! 🎁</p>
-                </div>
+              <div class="co-field">
+                <label for="co-city">Delivery City</label>
+                <input id="co-city" data-co-city type="text" role="combobox" aria-autocomplete="list"
+                  aria-controls="co-city-options" aria-expanded="false" aria-required="true"
+                  aria-describedby="co-city-error" autocomplete="off" placeholder="Search city" maxlength="100" />
+                <div id="co-city-options" class="co-city-options" role="listbox" aria-label="Delivery cities" hidden></div>
               </div>
+              <label class="co-field" data-co-city-other-field hidden>
+                City or Town Name
+                <input data-co-city-other type="text" autocomplete="off" maxlength="100"
+                  aria-describedby="co-city-error" placeholder="Enter your city or town" />
+              </label>
+              <p id="co-city-error" class="co-error" data-co-city-error aria-live="polite"></p>
               <div class="co-del-row">
-                <span>Delivery Location</span>
-                <select data-co-city aria-label="Delivery city"></select>
+                <span>Subtotal</span>
+                <strong data-co-review-subtotal>Rs. 0</strong>
               </div>
               <div class="co-del-row">
                 <span>Delivery Charges</span>
-                <strong data-co-ship>-</strong>
+                <strong data-co-ship aria-live="polite">—</strong>
               </div>
-              <p class="co-del-note">Delivery charges will be confirmed by our team after order confirmation.</p>
             </div>
             <div class="co-total-row co-net-row">
-              <span>Total</span><strong data-co-net>Rs. 0</strong>
+              <span>Total</span><strong data-co-net aria-live="polite">—</strong>
             </div>
           </section>
         </div>
@@ -1232,15 +1228,128 @@ function buildCheckout() {
     (i < CO_STEPS.length - 1 ? `<div class="co-step-bar" data-co-bar="${i}"></div>` : '')
   ).join('');
 
-  const cityEl = wrap.querySelector('[data-co-city]');
-  cityEl.innerHTML = CITIES.map((name, i) => `<option value="${i}">${name}</option>`).join('');
+  bindDeliveryCity(wrap);
 
   wrap.querySelector('[data-co-close]').addEventListener('click', closeCheckout);
   wrap.querySelector('[data-co-backdrop]').addEventListener('click', closeCheckout);
   wrap.querySelector('[data-co-back]').addEventListener('click', () => goCoStep(checkout.step - 1));
   wrap.querySelector('[data-co-next]').addEventListener('click', nextCoStep);
-  wrap.querySelector('[data-co-city]').addEventListener('change', renderCoSummary);
   wrap.querySelectorAll('.co-field input[type="tel"]').forEach(bindPkPhoneFormat);
+}
+
+function bindDeliveryCity(wrap) {
+  const input = wrap.querySelector('[data-co-city]');
+  const options = wrap.querySelector('#co-city-options');
+  const otherField = wrap.querySelector('[data-co-city-other-field]');
+  const other = wrap.querySelector('[data-co-city-other]');
+  const error = wrap.querySelector('[data-co-city-error]');
+  let activeIndex = -1;
+
+  function closeOptions() {
+    options.hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function updateCity() {
+    error.textContent = '';
+    input.removeAttribute('aria-invalid');
+    other.removeAttribute('aria-invalid');
+    renderCoSummary();
+  }
+
+  function showOptions() {
+    const query = checkout.city === null ? input.value.trim().toLowerCase() : '';
+    const startsWithQuery = (city) => city.toLowerCase().startsWith(query);
+    const matches = NF_PAKISTAN_CITIES.filter((city) => city.toLowerCase().includes(query));
+    matches.sort((a, b) => Number(startsWithQuery(b)) - Number(startsWithQuery(a)));
+    matches.push('');
+    options.replaceChildren(...matches.map((city, index) => {
+      const option = document.createElement('div');
+      option.id = 'co-city-option-' + index;
+      option.className = 'co-city-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', 'false');
+      option.dataset.city = city;
+      option.textContent = city || 'Other city or town';
+      return option;
+    }));
+    activeIndex = -1;
+    options.scrollTop = 0;
+    options.hidden = false;
+    input.setAttribute('aria-expanded', 'true');
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function selectOption(option) {
+    checkout.city = option.dataset.city;
+    input.value = option.textContent;
+    otherField.hidden = checkout.city !== '';
+    other.value = '';
+    closeOptions();
+    updateCity();
+    if (!otherField.hidden) other.focus();
+  }
+
+  input.addEventListener('focus', showOptions);
+  input.addEventListener('click', () => {
+    if (options.hidden) showOptions();
+  });
+  input.addEventListener('blur', closeOptions);
+  input.addEventListener('input', () => {
+    checkout.city = null;
+    otherField.hidden = true;
+    other.value = '';
+    showOptions();
+    updateCity();
+  });
+  other.addEventListener('input', updateCity);
+  options.addEventListener('mousedown', (event) => event.preventDefault());
+  options.addEventListener('click', (event) => {
+    const option = event.target.closest('[role="option"]');
+    if (option) selectOption(option);
+  });
+
+  input.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !options.hidden) {
+      event.stopPropagation();
+      closeOptions();
+    } else if (event.key === 'Enter' && !options.hidden && activeIndex >= 0) {
+      event.preventDefault();
+      selectOption(options.children[activeIndex]);
+    } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (options.hidden) showOptions();
+      const previous = options.children[activeIndex];
+      if (previous) previous.setAttribute('aria-selected', 'false');
+      if (event.key === 'ArrowDown') {
+        activeIndex = Math.min(activeIndex + 1, options.children.length - 1);
+      } else {
+        activeIndex = activeIndex < 0 ? options.children.length - 1 : Math.max(activeIndex - 1, 0);
+      }
+      const active = options.children[activeIndex];
+      active.setAttribute('aria-selected', 'true');
+      input.setAttribute('aria-activedescendant', active.id);
+      active.scrollIntoView({ block: 'nearest' });
+    }
+  });
+}
+
+function resetDeliveryCity() {
+  checkout.city = null;
+  const input = document.querySelector('[data-co-city]');
+  if (!input) return;
+  input.setAttribute('aria-expanded', 'false');
+  input.removeAttribute('aria-activedescendant');
+  input.removeAttribute('aria-invalid');
+  document.querySelector('[data-co-city-other]').removeAttribute('aria-invalid');
+  document.querySelector('#co-city-options').hidden = true;
+  document.querySelector('[data-co-city-other-field]').hidden = true;
+  document.querySelector('[data-co-city-error]').textContent = '';
+}
+
+function getDeliveryCity() {
+  return checkout.city === '' ? getCoValue('[data-co-city-other]').replace(/\s+/g, ' ') : checkout.city;
 }
 
 function bindPkPhoneFormat(el) {
@@ -1273,34 +1382,18 @@ function coItemRow(item) {
     </li>`;
 }
 
-/* Rs. 5,000+ shopping = FREE delivery (Karachi offer) — homepage
-   announcement (Rs. 4,999+) ke hisaab se isi threshold par highlight */
-const FREE_DELIVERY_MIN = 5000;
+function calculateOrderTotals(items, city) {
+  const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
+  const delivery = city ? DELIVERY_RATES[city.toLowerCase() === 'karachi' ? 'karachi' : 'other'] : null;
+  return { subtotal, delivery, total: delivery === null ? null : subtotal + delivery };
+}
 
 function renderCoSummary() {
-  const items = [...cartItems.values()];
-  const subtotal = items.reduce((a, b) => a + b.qty * b.price, 0);
-
+  const { subtotal, delivery, total } = calculateOrderTotals([...cartItems.values()], getDeliveryCity());
   document.querySelector('[data-co-subtotal]').textContent = formatPrice(subtotal);
-
-  document.querySelectorAll('[data-co-net], [data-co-total]').forEach((el) => {
-    el.textContent = formatPrice(subtotal);
-  });
-
-  /* Bill 5,000+ ho to Confirm slide par premium FREE-delivery highlight */
-  const unlocked = subtotal >= FREE_DELIVERY_MIN;
-  const citySel = document.querySelector('[data-co-city]');
-  const inKarachi = CITIES[Number(citySel && citySel.value) || 0] === 'Karachi';
-  const freeShip = unlocked && inKarachi;
-
-  const freeEl = document.querySelector('[data-co-free]');
-  if (freeEl) freeEl.classList.toggle('show', unlocked);
-
-  const shipEl = document.querySelector('[data-co-ship]');
-  if (shipEl) {
-    shipEl.textContent = freeShip ? 'FREE 🎉' : '-';
-    shipEl.classList.toggle('is-free', freeShip);
-  }
+  document.querySelector('[data-co-review-subtotal]').textContent = formatPrice(subtotal);
+  document.querySelector('[data-co-ship]').textContent = delivery === null ? '—' : formatPrice(delivery);
+  document.querySelector('[data-co-net]').textContent = total === null ? '—' : formatPrice(total);
 }
 
 function renderCo() {
@@ -1387,7 +1480,16 @@ function nextCoStep() {
   if (checkout.step === 2 && !validateCoForm(['data-co-address', 'data-co-landmark'])) return;
 
   if (checkout.step === 3) {
-    completeOrder();
+    const city = getDeliveryCity();
+    if (!city) {
+      const other = checkout.city === '';
+      const field = document.querySelector(other ? '[data-co-city-other]' : '[data-co-city]');
+      document.querySelector('[data-co-city-error]').textContent = other ? 'Enter your city or town.' : 'Select your delivery city.';
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
+      return;
+    }
+    completeOrder(city);
     return;
   }
   goCoStep(checkout.step + 1);
@@ -1403,6 +1505,7 @@ function openCheckout() {
   closeCart();
 
   document.querySelectorAll('[data-co] input, [data-co] textarea').forEach((el) => (el.value = ''));
+  resetDeliveryCity();
   clearCoErrors();
   document.querySelector('[data-co-success]').classList.remove('show');
   document.querySelector('[data-co-loading]').style.display = 'grid';
@@ -1424,6 +1527,7 @@ function closeCheckout() {
   document.body.style.overflow = '';
 
   document.querySelectorAll('[data-co] input, [data-co] textarea').forEach((el) => (el.value = ''));
+  resetDeliveryCity();
   clearCoErrors();
   goCoStep(0);
 }
@@ -1557,11 +1661,8 @@ function getCoValue(sel) {
    Download ka option hota hai. Footer par brand socials.
    ========================================================= */
 
-function buildReceiptData(orderNumber, items) {
-  const subtotal = items.reduce((a, b) => a + b.qty * b.price, 0);
-  const cityEl = document.querySelector('[data-co-city]');
+function buildReceiptData(items, city) {
   return {
-    orderNumber,
     date: new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
     customer: {
       name: getCoValue('[data-co-name]'),
@@ -1570,10 +1671,10 @@ function buildReceiptData(orderNumber, items) {
       address: getCoValue('[data-co-address]'),
       landmark: getCoValue('[data-co-landmark]'),
       postal: getCoValue('[data-co-postal]'),
-      city: CITIES[Number(cityEl && cityEl.value) || 0] || ''
+      city
     },
-    items: items.map((it) => ({ ...it })),
-    subtotal
+    items,
+    ...calculateOrderTotals(items, city)
   };
 }
 
@@ -1623,7 +1724,7 @@ function buildReceiptPopup(d) {
               <div class="rc-row rc-row-top"><span>Address</span><b>${d.customer.address}</b></div>
               ${d.customer.landmark ? `<div class="rc-row"><span>Landmark</span><b>${d.customer.landmark}</b></div>` : ''}
               ${d.customer.postal ? `<div class="rc-row"><span>Postal Code</span><b>${d.customer.postal}</b></div>` : ''}
-              <div class="rc-row"><span>City</span><b>${d.customer.city}</b></div>
+              <div class="rc-row"><span>City</span><b data-rc-city></b></div>
             </div>
 
             <p class="rc-label">Order Items</p>
@@ -1637,10 +1738,10 @@ function buildReceiptPopup(d) {
 
             <div class="rc-totals">
               <div class="rc-row"><span>Subtotal</span><b>${formatPrice(d.subtotal)}</b></div>
-              <div class="rc-row rc-total"><span>Total</span><b>${formatPrice(d.subtotal)}</b></div>
+              <div class="rc-row"><span>Delivery Charges</span><b>${formatPrice(d.delivery)}</b></div>
+              <div class="rc-row rc-total"><span>Total</span><b>${formatPrice(d.total)}</b></div>
             </div>
 
-            <p class="rc-note">Delivery charges will be confirmed by our team after order confirmation.</p>
             <p class="rc-note rc-email-note" data-rc-email-note style="display:none"></p>
           </div>
 
@@ -1668,6 +1769,7 @@ function buildReceiptPopup(d) {
 
   document.body.appendChild(wrap);
 
+  wrap.querySelector('[data-rc-city]').textContent = d.customer.city;
   wrap.querySelector('[data-rc-close]').addEventListener('click', closeReceiptGoHome);
   wrap.querySelector('[data-rc-download]').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
@@ -1728,9 +1830,8 @@ async function sendOrderEmail(d) {
     });
     lines.push('');
     lines.push('Subtotal: ' + formatPrice(d.subtotal));
-    lines.push('Total: ' + formatPrice(d.subtotal));
-    lines.push('');
-    lines.push('Delivery charges will be confirmed by our team after order confirmation.');
+    lines.push('Delivery Charges: ' + formatPrice(d.delivery));
+    lines.push('Total: ' + formatPrice(d.total));
 
     const payload = {
       _subject: 'North Fits - New Order ' + d.orderNumber,
@@ -1907,11 +2008,9 @@ function renderReceiptToCanvas(ctx, d, logo, W) {
     y += strong ? 28 : 22;
   };
   trow('Subtotal', formatPrice(d.subtotal));
+  trow('Delivery Charges', formatPrice(d.delivery));
   y += 2;
-  trow('TOTAL', formatPrice(d.subtotal));
-
-  y += 8;
-  text('Delivery charges will be confirmed by our team after order confirmation.', W / 2, y, '400 12px Jost, Arial, sans-serif', MUTED, 'center');
+  trow('TOTAL', formatPrice(d.total));
   y += 16;
   dash(y);
 
@@ -1962,7 +2061,7 @@ async function makeReceiptPng(d) {
   return c.toDataURL('image/png');
 }
 
-async function completeOrder() {
+async function completeOrder(city) {
   if (checkout.processing) return;
   checkout.processing = true;
   ensureAudio();
@@ -1978,7 +2077,8 @@ async function completeOrder() {
   if (tickRefEl) { tickRefEl.style.display = 'none'; }
 
   /* Order snapshot (cart clear hone se pehle le lo) */
-  const orderItems = [...cartItems.values()].map((it) => ({ ...it }));
+  const orderItems = [...cartItems.values()].map((item) => ({ ...item }));
+  const receiptData = buildReceiptData(orderItems, city);
 
   /* Order number animation ke dauran parallel mein calculate hota hai —
      taake order confirm ke baad redirect slow na lage */
@@ -1995,6 +2095,7 @@ async function completeOrder() {
   /* 3. Order number appears quickly */
   await delay(750);
   const orderNumber = await orderNumberPromise;
+  receiptData.orderNumber = orderNumber;
   if (tickRefEl) {
     tickRefEl.querySelector('span').textContent = orderNumber;
     tickRefEl.style.display = 'block';
@@ -2006,14 +2107,12 @@ async function completeOrder() {
   saveCart();
   updateCartUI();
 
-  checkout.processing = false;
-
   /* 4. Tick ke saath hi FULL-SCREEN RECEIPT popup — customer info +
         products + totals + Download option. Order automatically
         business Gmail par email ho jata hai. */
   await delay(900);
-  const receiptData = buildReceiptData(orderNumber, orderItems);
   showReceiptPopup(receiptData);
+  checkout.processing = false;
 }
 
 function restoreCart() {
