@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { getSignatureImages } from '../../../lib/signature-images';
 import { getProducts } from '../../../lib/catalog';
 import { isIndexableSite, seoMetadata, siteOrigin, SITE_LOGO, storefrontPages } from '../../../lib/site';
 import { SITE_NAME } from '../../../lib/shop';
@@ -33,10 +34,12 @@ export async function generateMetadata({ params }) {
 export default async function ShopPage({ params }) {
   const path = await pathname(params);
   const Content = content[path];
-  const products = await getProducts();
+  const [products, signatureImages] = await Promise.all([
+    getProducts(), path === '/' || path === '/collections' ? getSignatureImages() : null,
+  ]);
   const origin = siteOrigin();
   return <Store current={path} products={products}>
-    <Content products={products} />
+    <Content products={products} signatureImages={signatureImages} />
     {path === '/' && isIndexableSite() && <JsonLd data={{
       '@context': 'https://schema.org',
       '@type': 'Organization',

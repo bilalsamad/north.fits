@@ -13,6 +13,7 @@ export default function ProductGrid({ products, filter }) {
           {product.badge ? <span className={'badge ' + (product.badge.type || '')}
             style={{ background: product.badge.bg, color: product.badge.color }}>{product.badge.label}</span>
             : product.new && <span className="badge new">New</span>}
+          {product.inStock === false && <span className="product-stock-label">Out of stock</span>}
           <span className="product-name">{product.name}</span>
         </div>
         <div className="product-info">

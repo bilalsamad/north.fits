@@ -5,7 +5,7 @@ function collectionLink(products, slug, fallback) {
   return products.some(product => product.slug === slug) ? productPath(slug) : fallback;
 }
 
-export function IndexPageContent({ products }) {
+export function IndexPageContent({ products, signatureImages }) {
   return (
     <main>
       <section className={"hero"}>
@@ -77,7 +77,7 @@ export function IndexPageContent({ products }) {
           </div>
           <div className={"collections"}>
             <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"0"}>
-              <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign1.jpeg') center/contain no-repeat"}}>
+              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[0] + ") center/contain no-repeat" }}>
                 <span className={"collection-chip"}>{"Shop Hoodies"}</span>
               </div>
               <div className={"collection-meta"}>
@@ -86,7 +86,7 @@ export function IndexPageContent({ products }) {
               </div>
             </a>
             <a href="/tops" className="collection-item">
-              <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign2.jpg') center/contain no-repeat"}}>
+              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[1] + ") center/contain no-repeat" }}>
                 <span className={"collection-chip"}>{"Shop Tops"}</span>
               </div>
               <div className={"collection-meta"}>
@@ -261,7 +261,7 @@ export function TopsPageContent({ products }) {
   );
 }
 
-export function CollectionsPageContent({ products }) {
+export function CollectionsPageContent({ products, signatureImages }) {
   return (
     <main>
       <section className={"page-hero"}>
@@ -280,7 +280,7 @@ export function CollectionsPageContent({ products }) {
           </div>
           <div className={"collections"}>
             <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"0"}>
-              <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign1.jpeg') center/contain no-repeat"}}>
+              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[0] + ") center/contain no-repeat" }}>
                 <span className={"collection-chip"}>{"Shop Hoodies"}</span>
               </div>
               <div className={"collection-meta"}>
@@ -289,7 +289,7 @@ export function CollectionsPageContent({ products }) {
               </div>
             </a>
             <a href="/tops" className="collection-item">
-              <div className={"collection-visual vis-outfits"} style={{"background": "url('/uploads/sign2.jpg') center/contain no-repeat"}}>
+              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[1] + ") center/contain no-repeat" }}>
                 <span className={"collection-chip"}>{"Shop Tops"}</span>
               </div>
               <div className={"collection-meta"}>

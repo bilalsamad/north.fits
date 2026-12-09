@@ -132,7 +132,10 @@ export function mountStorefront(PRODUCTS) {
   function addToCart(index, opts = {}) {
     ensureAudio();
     const p = PRODUCTS[index];
-    if (!p) return;
+    if (!p || p.inStock === false) {
+      showToast('This product is out of stock.', 'error');
+      return;
+    }
     const key = JSON.stringify([p.slug, opts.size, opts.colorName]);
     const existing = cartItems.get(key);
     if (existing) {
@@ -444,7 +447,7 @@ export function mountStorefront(PRODUCTS) {
       qv.size = qvSize.dataset.qvSize;
       document.querySelectorAll('[data-qv-size]').forEach((b) => b.classList.toggle('active', b === qvSize));
       const addBtn = document.querySelector('[data-qv-add]');
-      if (addBtn) addBtn.disabled = false;
+      if (addBtn) addBtn.disabled = PRODUCTS[qv.index]?.inStock === false;
       const note = document.querySelector('[data-qv-note]');
       if (note) note.textContent = '';
       return;
@@ -1596,59 +1599,6 @@ export function mountStorefront(PRODUCTS) {
     el.classList.add('open');
     document.body.style.overflow = 'hidden';
 
-    /* Har order automatically email par bhejo — business Gmail
-       (salels.northfits@gmail.com) par order aa jata hai */
-    if (INQUIRY_EMAIL && d.created) sendOrderEmail(d);
-  }
-
-  /* ---------- Order email — FormSubmit ke zariye (inquiry jaisa hi) ---------- */
-  async function sendOrderEmail(d) {
-    try {
-      const lines = [];
-      lines.push('Order No: ' + d.orderNumber);
-      lines.push('Order Type: Regular Order');
-      lines.push('Date: ' + d.date);
-      lines.push('');
-      lines.push('Customer:');
-      lines.push('Name: ' + d.customer.name);
-      lines.push('WhatsApp: ' + d.customer.whatsapp);
-      lines.push('Contact: ' + d.customer.contact);
-      lines.push('');
-      lines.push('Delivery Address:');
-      lines.push(d.customer.address);
-      if (d.customer.landmark) lines.push('Landmark: ' + d.customer.landmark);
-      if (d.customer.postal) lines.push('Postal Code: ' + d.customer.postal);
-      lines.push('City: ' + d.customer.city);
-      lines.push('');
-      lines.push('Order Items:');
-      d.items.forEach((it, i) => {
-        const detail = [it.size, it.colorName].filter(Boolean).join(' · ');
-        lines.push((i + 1) + '. ' + it.name + (detail ? ' (' + detail + ')' : '') + ' x' + it.qty + ' — ' + formatPrice(it.price * it.qty));
-      });
-      lines.push('');
-      lines.push('Subtotal: ' + formatPrice(d.subtotal));
-      lines.push('Delivery Charges: ' + formatPrice(d.delivery));
-      lines.push('Total: ' + formatPrice(d.total));
-
-      const payload = {
-        _subject: 'North Fits - New Order ' + d.orderNumber,
-        Order: lines.join('\n')
-      };
-      const sent = await postToFormSubmit(payload);
-
-      if (!sent) {
-        /* Email fail hua to order zaya mat karo — queue mein rakho aur
-           receipt par bhi clear note dikhao. */
-        queueEmail(payload);
-        const note = document.querySelector('[data-rc-email-note]');
-        if (note) {
-          note.textContent = 'Order placed. Email notification is pending — please quote ' + d.orderNumber + ' if you contact us.';
-          note.style.display = 'block';
-        }
-      }
-    } catch (e) {
-      console.warn('Order email build fail:', e && e.message ? e.message : e);
-    }
   }
 
   function closeReceipt() {
@@ -1890,7 +1840,7 @@ export function mountStorefront(PRODUCTS) {
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Could not place the order.');
-      const receipt = { ...result.order, created: result.created };
+      const receipt = result.order;
       loading.style.display = 'none';
       tick.style.display = 'grid';
       reference.querySelector('span').textContent = receipt.orderNumber;

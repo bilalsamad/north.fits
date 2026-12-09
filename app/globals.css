@@ -4289,3 +4289,22 @@ body {
 .admin-images img { width: 3rem; height: 3.5rem; object-fit: cover; display: inline-block; vertical-align: middle; margin-right: .7rem; }
 .admin-orders details { border-bottom: 1px solid var(--beige-500); padding: .45rem; }
 @media (max-width: 650px) { .admin-grid { grid-template-columns: 1fr; } }
+
+.admin form + form { margin-block-start: 1rem; }
+.admin-stock { padding: 1rem; border: 1px solid var(--beige-500); border-radius: 8px; margin-block: 1rem; }
+.admin-stock ul { margin-block: .5rem; }
+.admin-stock button { margin-top: .45rem; }
+.admin-signatures, .admin-sales { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.admin-signatures img { width: 100%; height: 7rem; object-fit: contain; display: block; margin-block: .3rem; }
+.admin-sales { margin-block: 1rem; }
+.admin-sales > div { padding: .55rem; background: var(--beige-200); border-radius: 6px; }
+.admin-sales dd { margin: 0; font-weight: 700; }
+.admin-pagination, .admin-receipt-actions { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-block: 1rem; }
+.admin-receipt-page section { margin-block: 1.4rem; }
+.admin-receipt-page table { width: 100%; border-collapse: collapse; }
+.admin-receipt-page th, .admin-receipt-page td { padding: .5rem; text-align: start; border-bottom: 1px solid var(--beige-500); }
+.product-stock-label { position: absolute; bottom: .55rem; inset-inline-start: .55rem; z-index: 1; padding: .2rem .5rem; border-radius: 4px; background: var(--cream); color: var(--green-900); font-size: .7rem; }
+@media print {
+  .admin-receipt-actions { display: none; }
+  .admin-receipt-page { color: #111; background: #fff; }
+}

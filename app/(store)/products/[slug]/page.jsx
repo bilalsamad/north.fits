@@ -42,6 +42,7 @@ export default async function ProductPage({ params }) {
         url: origin + path,
         price: product.price,
         priceCurrency: 'PKR',
+        availability: 'https://schema.org/' + (product.inStock ? 'InStock' : 'OutOfStock'),
       } }),
     },
     {
@@ -76,7 +77,9 @@ export default async function ProductPage({ params }) {
             {product.colors.length > 0 && <label>Colour <select name="color" defaultValue={product.colors[0].name}>
               {product.colors.map(color => <option key={color.name}>{color.name}</option>)}
             </select></label>}
-            <button type="submit" className="btn btn-solid">Add to cart</button>
+            <button type="submit" className="btn btn-solid" disabled={product.inStock === false}>
+              {product.inStock === false ? 'Out of stock' : 'Add to cart'}
+            </button>
             <button type="button" className="btn btn-ghost" data-product="" data-index={products.findIndex(item => item.slug === product.slug)}>
               Quick view and zoom
             </button>

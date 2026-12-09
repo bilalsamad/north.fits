@@ -10,23 +10,36 @@ Next.js storefront and admin for the separate `north.fits` repository.
 
 ## Catalog, admin and orders
 
-Set `MONGODB_URI` for your MongoDB database and use a separate database name
-for the copy, such as the default `northfits_copy`. The first database-backed
-catalog read seeds the seven imported products. An existing product is never
-overwritten by the seed. Checkout requires MongoDB, revalidates the price and
-variants, and saves the order before showing a receipt.
+Set `MONGODB_URI` for a MongoDB replica set, such as an Atlas cluster, and use
+a separate database name for the copy, such as `northfits_copy`. The first
+database-backed catalog read seeds the seven imported products without
+overwriting existing products. Assign each seeded product a real stock
+quantity before taking orders. Stock is shared across a product's sizes
+and colours. Checkout verifies prices, saves the order and deducts stock
+together in one database transaction.
 
-Set `ADMIN_PASSWORD` to a unique password of at least 12 characters and
-`ADMIN_SESSION_SECRET` to a separately generated random secret of at least
-32 characters. On an HTTPS host, set `SITE_URL` to the same HTTPS origin.
-Open `/admin.html` to manage listings, upload images and view recent orders.
-New products get a unique `/products/<slug>` address. Editing a product
-preserves its address. Uncheck **Visible** to take a listing off the storefront.
-Uploads accept JPEG, PNG and WebP files up to 2 MB each, stored in MongoDB.
+Open `/admin.html` on HTTPS. The only allowed email is
+`salels.northfits@gmail.com`. Sign-in sends a single-use code that expires
+after ten minutes, with retry limits and an eight-hour session. There is no
+password login or public signup. Set `ADMIN_SESSION_SECRET` to a separate random
+secret of at least 32 characters and configure server-side `SMTP_*` settings
+before using the admin. For Gmail SMTP, use an app password belonging to an
+eligible account with two-step verification enabled.
 
-`NEXT_PUBLIC_INQUIRY_EMAIL` optionally enables the existing FormSubmit
-notifications during a build. Use a mailbox authorized for this copy.
-The admin order list is the source for persisted orders.
+Admin can add, edit, hide, delete or restore products; configure product
+images and quantities; replace the two signature images; and inspect order
+history, sales totals and saved receipts. Deleted products leave the catalog
+and retain their history. Original receipts are snapshots unaffected by
+subsequent product changes. Stock alerts show at five or fewer, with an
+optional sound while the admin tab is open. JPEG, PNG and WebP uploads are
+limited to 2 MB per image and stored in MongoDB.
+
+Order emails go to `salels.northfits@gmail.com` using the same SMTP transport.
+The database tracks pending delivery and retries. Set a random
+`CRON_SECRET` on the Vercel production project to authorize the scheduled
+retry route. The ten-minute retry schedule needs a Vercel plan that supports
+that frequency. `NEXT_PUBLIC_INQUIRY_EMAIL` is optional and applies only to
+the existing FormSubmit storefront inquiry form.
 
 ## Domain and SEO
 

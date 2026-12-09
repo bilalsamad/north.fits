@@ -1,8 +1,12 @@
 import { createHash } from 'node:crypto';
-import { database, hasDatabase } from '../../../lib/db';
-import { getProducts } from '../../../lib/catalog';
+import { after } from 'next/server';
+import { database, hasDatabase, transaction } from '../../../lib/db';
+import { catalogCollection } from '../../../lib/catalog';
+import { deliverOrderEmail } from '../../../lib/order-email';
 import { boundedString, jsonError, sameOrigin } from '../../../lib/http';
 import { deliveryPrice } from '../../../lib/shop';
+
+export const maxDuration = 45;
 
 function getCustomer(input) {
   const phone = value => {
@@ -34,49 +38,88 @@ function orderItems(lines, products) {
   });
 }
 
+class OrderConflict extends Error {}
+
 export async function POST(request) {
   if (!sameOrigin(request)) return jsonError('Invalid request origin.', 403);
   if (!hasDatabase()) return jsonError('Checkout is unavailable until the shop database is connected.', 503);
   const input = await request.json().catch(() => null);
-  if (!input || typeof input.key !== 'string' || !/^[a-f\d-]{36}$/i.test(input.key) || !Array.isArray(input.items)
-    || !input.items.length || input.items.length > 40 || !input.items.every(line => line && typeof line.slug === 'string')) {
+  if (!input || typeof input.key !== 'string' ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(input.key) ||
+      !Array.isArray(input.items) || !input.items.length || input.items.length > 40 ||
+      !input.items.every(line => line && typeof line.slug === 'string' && typeof line.size === 'string' &&
+        (line.colorName === null || typeof line.colorName === 'string') &&
+        Number.isInteger(line.qty) && line.qty >= 1 && line.qty <= 50)) {
     return jsonError('Check the items in your cart.', 400);
   }
+
   let customer;
   try { customer = getCustomer(input.customer); } catch (error) { return jsonError(error.message, 400); }
-  const requestHash = createHash('sha256').update(JSON.stringify([input.items, customer])).digest('hex');
+  const id = input.key.toLowerCase();
+  const lines = input.items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
+  const requestHash = createHash('sha256').update(JSON.stringify([lines, customer])).digest('hex');
+  const quantities = new Map();
+  for (const line of lines) quantities.set(line.slug, (quantities.get(line.slug) ?? 0) + line.qty);
+
+  function existingResult(doc) {
+    if (doc.requestHash !== requestHash) throw new OrderConflict('This order reference is already used. Review your cart and retry.');
+    return { order: doc.order, created: false };
+  }
+
   try {
-    const db = await database();
-    const orders = db.collection('orders');
-    const respond = doc => doc.requestHash === requestHash
-      ? Response.json({ order: doc.order })
-      : jsonError('This order reference is already used. Review your cart and retry.', 409);
-    const existing = await orders.findOne({ _id: input.key });
-    if (existing) return respond(existing);
-    let items;
-    try { items = orderItems(input.items, await getProducts()); } catch (error) { return jsonError(error.message, 409); }
-    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
-    const delivery = deliveryPrice(customer.city);
-    if (input.expectedTotal !== subtotal + delivery) return jsonError('The order total changed. Refresh the cart to review the current prices.', 409);
-    const counter = await db.collection('counters').findOneAndUpdate({ _id: 'orders' }, { $inc: { value: 1 } },
-      { upsert: true, returnDocument: 'after' });
-    const createdAt = new Date();
-    const order = {
-      orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery,
-      total: subtotal + delivery,
-      date: createdAt.toLocaleString('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }),
-    };
-    try {
-      await orders.insertOne({ _id: input.key, requestHash, createdAt, order });
-    } catch (error) {
-      if (error.code === 11000) {
-        const concurrentOrder = await orders.findOne({ _id: input.key });
-        if (concurrentOrder) return respond(concurrentOrder);
+    const products = await catalogCollection();
+    const result = await transaction(async (db, session) => {
+      const opts = { session };
+      const orders = db.collection('orders');
+      const saved = await orders.findOne({ _id: id }, opts);
+      if (saved) return existingResult(saved);
+
+      const catalog = await products.find({
+        _id: { $in: [...quantities.keys()] }, active: true, archivedAt: null,
+      }, opts).toArray();
+      let items;
+      try { items = orderItems(lines, catalog); } catch (error) { throw new OrderConflict(error.message); }
+
+      const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+      const delivery = deliveryPrice(customer.city);
+      if (input.expectedTotal !== subtotal + delivery) {
+        throw new OrderConflict('The order total changed. Refresh the cart to review the current prices.');
       }
-      throw error;
+      for (const [slug, quantity] of quantities) {
+        const product = catalog.find(item => item.slug === slug);
+        const updated = await products.updateOne({
+          _id: slug, active: true, archivedAt: null, quantity: { $gte: quantity },
+        }, { $inc: { quantity: -quantity, inventoryVersion: 1 } }, opts);
+        if (!updated.matchedCount) throw new OrderConflict('Not enough stock for ' + product.name + '. Update your cart and try again.');
+      }
+      const counter = await db.collection('counters').findOneAndUpdate(
+        { _id: 'orders' }, { $inc: { value: 1 } }, { ...opts, upsert: true, returnDocument: 'after' },
+      );
+      const createdAt = new Date();
+      const order = {
+        orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery,
+        total: subtotal + delivery,
+        date: createdAt.toLocaleString('en-GB', {
+          timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+        }),
+      };
+      await orders.insertOne({
+        _id: id, requestHash, createdAt, order, email: { attempts: 0, nextAttemptAt: createdAt },
+      }, opts);
+      return { order, created: true };
+    });
+
+    after(async () => {
+      try { await deliverOrderEmail(id); } catch { console.error('Order email delivery failed'); }
+    });
+    return Response.json(result, { status: result.created ? 201 : 200 });
+  } catch (error) {
+    if (error instanceof OrderConflict) return jsonError(error.message, 409);
+    if (error.code === 11000) {
+      const existing = await (await database()).collection('orders').findOne({ _id: id });
+      if (existing?.requestHash === requestHash) return Response.json({ order: existing.order, created: false });
+      if (existing) return jsonError('This order reference is already used. Review your cart and retry.', 409);
     }
-    return Response.json({ order, created: true }, { status: 201 });
-  } catch {
     return jsonError('Could not save the order. Please retry.', 503);
   }
 }

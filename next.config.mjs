@@ -7,7 +7,7 @@ export default {
   },
   async headers() {
     const headers = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }];
-    return [{ source: '/admin', headers }, { source: '/admin.html', headers }];
+    return [{ source: '/admin/:path*', headers }, { source: '/admin.html', headers }];
   },
   async rewrites() {
     return [{ source: '/admin.html', destination: '/admin' }];

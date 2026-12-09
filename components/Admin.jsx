@@ -1,21 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import AdminSignIn, { adminPost } from './AdminSignIn';
+import AdminInventory from './AdminInventory';
+import AdminStorefront from './AdminStorefront';
 import { productPath } from '../lib/shop';
 
 const locations = ['new', 'trousers', 'outfits', 'collections'];
 const blank = { slug: '', name: '', category: 'Outfit', desc: '', price: '', oldPrice: '', sizes: [],
-  colors: [], images: [], colorImages: {}, locations: ['collections'], insta: '', active: true, new: false };
+  colors: [], images: [], colorImages: {}, locations: ['collections'], insta: '', active: true, new: false, quantity: '', inventoryVersion: 0 };
 
-async function post(path, value, mimeType = 'application/json') {
-  const response = await fetch('/api/admin/' + path, { method: 'POST', headers: { 'Content-Type': mimeType },
-    body: mimeType === 'application/json' ? JSON.stringify(value) : value });
-  const result = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(result?.error || 'The request failed. Try again.');
-  return result;
-}
-
-export default function Admin({ signedIn, products }) {
+export default function Admin({ signedIn, products, signatureImages, lowStock }) {
   const [product, setProduct] = useState(blank);
   const [images, setImages] = useState([]);
   const [notice, setNotice] = useState('');
@@ -34,26 +29,32 @@ export default function Admin({ signedIn, products }) {
     setNotice('');
     try { await task(); } catch (error) { setNotice(error.message); } finally { setBusy(false); }
   }
-  if (!signedIn) return <form onSubmit={event => {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    run(async () => { await post('login', { password: data.get('password') }); window.location.reload(); });
-  }}>
-    <label>Admin password <input name="password" type="password" autoComplete="current-password" required /></label>
-    <button className="btn btn-solid" disabled={busy}>Sign in</button>
-    <p role="status">{notice}</p>
-  </form>;
+  if (!signedIn) return <AdminSignIn />;
 
   return <>
     <button className="btn btn-ghost" type="button" disabled={busy}
-      onClick={() => run(async () => { await post('logout', {}); window.location.reload(); })}>Sign out</button>
+      onClick={() => run(async () => { await adminPost('logout', {}); window.location.reload(); })}>Sign out</button>
+    <AdminInventory products={products} lowStock={lowStock} />
+    <AdminStorefront signatureImages={signatureImages} />
     <div className="admin-grid">
       <aside>
         <h2>Products</h2>
         <button className="btn btn-ghost" type="button" onClick={() => choose(blank)} disabled={busy}>New product</button>
-        <ul>{products.map(item => <li key={item.slug}>
-          <button type="button" onClick={() => choose(item)} disabled={busy}>{item.name}{item.active ? '' : ' (hidden)'}</button>
+        <ul>{products.filter(item => !item.archivedAt).map(item => <li key={item.slug}>
+          <button type="button" onClick={() => choose(item)} disabled={busy}>
+            {item.name} · {item.quantity == null ? 'Set stock' : item.quantity + ' in stock'}{item.active ? '' : ' (hidden)'}
+          </button>
         </li>)}</ul>
+        {products.some(item => item.archivedAt) && <details>
+          <summary>Deleted products</summary>
+          <ul>{products.filter(item => item.archivedAt).map(item => <li key={item.slug}>
+            {item.name}{' '}
+            <button type="button" disabled={busy} onClick={() => run(async () => {
+              await adminPost('products', { originalSlug: item.slug, inventoryVersion: item.inventoryVersion, action: 'restore' });
+              window.location.reload();
+            })}>Restore</button>
+          </li>)}</ul>
+        </details>}
       </aside>
       <form key={editorVersion} onSubmit={event => {
         event.preventDefault();
@@ -65,8 +66,10 @@ export default function Admin({ signedIn, products }) {
             const [name, hex] = line.split('|');
             return { name: name.trim(), hex: hex?.trim() };
           });
-          await post('products', {
-            originalSlug: product.slug || undefined, name: data.get('name'), slug: data.get('slug'),
+          await adminPost('products', {
+            originalSlug: product.slug || undefined, inventoryVersion: product.inventoryVersion,
+            quantity: data.get('quantity') === '' ? null : Number(data.get('quantity')),
+            name: data.get('name'), slug: data.get('slug'),
             category: data.get('category'), price: Number(data.get('price')),
             oldPrice: data.get('oldPrice') ? Number(data.get('oldPrice')) : null, desc: data.get('desc'),
             insta: data.get('insta'), sizes: String(data.get('sizes')).split(',').map(v => v.trim()).filter(Boolean),
@@ -80,6 +83,8 @@ export default function Admin({ signedIn, products }) {
         <label>Name <input name="name" defaultValue={product.name} maxLength={120} required /></label>
         {!product.slug && <label>URL slug <input name="slug" placeholder="Generated from the name if blank" maxLength={100} /></label>}
         <label>Category <select name="category" defaultValue={product.category}><option>Outfit</option><option>Trousers</option></select></label>
+        <label>Stock quantity <input type="number" min="0" max="1000000" step="1" name="quantity"
+          defaultValue={product.quantity ?? ''} required /></label>
         <label>Price (Rs.) <input type="number" min="1" name="price" defaultValue={product.price} required /></label>
         <label>Original price (optional) <input type="number" min="1" name="oldPrice" defaultValue={product.oldPrice ?? ''} /></label>
         <label>Description <textarea name="desc" rows={4} defaultValue={product.desc} maxLength={2500} /></label>
@@ -108,7 +113,7 @@ export default function Admin({ signedIn, products }) {
                 if (images.length + files.length > 16) throw new Error('Choose up to 16 images per product.');
                 for (const file of files) {
                   if (file.size > 2 * 1024 * 1024) throw new Error(file.name + ' exceeds 2 MB.');
-                  const { url } = await post('media', file, file.type);
+                  const { url } = await adminPost('media', file, file.type);
                   setImages(previous => [...previous, url]);
                 }
               });
@@ -129,6 +134,13 @@ export default function Admin({ signedIn, products }) {
           </label>)}
         </fieldset>
         <button className="btn btn-solid" disabled={busy}>Save product</button>
+        {product.slug && <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => {
+          if (!window.confirm('Delete this product from the store? You can restore it later.')) return;
+          run(async () => {
+            await adminPost('products', { originalSlug: product.slug, inventoryVersion: product.inventoryVersion, action: 'archive' });
+            window.location.reload();
+          });
+        }}>Delete product</button>}
         <p role="status">{notice}</p>
       </form>
     </div>
