@@ -32,7 +32,7 @@ async function readOrders(searchParams) {
 }
 
 export default async function SalesPage({ searchParams }) {
-  if (!await isAdmin()) redirect('/admin.html');
+  if (!await isAdmin()) redirect('/northmanage.html');
   const history = await readOrders(searchParams);
 
   return <main className="container admin">
@@ -67,12 +67,12 @@ export default async function SalesPage({ searchParams }) {
         </li>)}</ul>
         <p>Delivery {formatPrice(order.delivery)}</p>
         <p>{email?.sentAt ? 'Order email sent' : email ? 'Order email pending' : 'Order email status unavailable'}</p>
-        <a href={'/admin/orders/' + encodeURIComponent(_id) + '/receipt'}>View invoice / receipt</a>
+        <a href={'/northmanage.html/orders/' + encodeURIComponent(_id) + '/receipt'}>View invoice / receipt</a>
       </details>)}
       {history.pageCount > 1 && <nav className="admin-pagination" aria-label="Order history pages">
-        {history.page > 1 && <a href={'/admin/sales?ordersPage=' + (history.page - 1)}>Newer orders</a>}
+        {history.page > 1 && <a href={'/northmanage.html/sales?ordersPage=' + (history.page - 1)}>Newer orders</a>}
         <span>Page {history.page} of {history.pageCount}</span>
-        {history.page < history.pageCount && <a href={'/admin/sales?ordersPage=' + (history.page + 1)}>Older orders</a>}
+        {history.page < history.pageCount && <a href={'/northmanage.html/sales?ordersPage=' + (history.page + 1)}>Older orders</a>}
       </nav>}
     </section>
   </main>;

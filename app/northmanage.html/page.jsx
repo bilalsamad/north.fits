@@ -15,7 +15,7 @@ export default async function AdminPage({ searchParams }) {
   const { ordersPage } = await searchParams;
   // Keep existing order-history bookmarks working after the move to a separate page.
   if (signedIn && ordersPage !== undefined) {
-    redirect('/admin/sales?ordersPage=' + encodeURIComponent(String(ordersPage)));
+    redirect('/northmanage.html/sales?ordersPage=' + encodeURIComponent(String(ordersPage)));
   }
   const [products, signatureImages] = signedIn
     ? await Promise.all([getAdminProducts(), getSignatureImages()])

@@ -6,7 +6,12 @@ import AdminInventory from './AdminInventory';
 import AdminStorefront from './AdminStorefront';
 import { formatPrice, productPath } from '../lib/shop';
 
-const locations = ['new', 'trousers', 'outfits', 'collections'];
+const locations = [
+  ['new', 'New Arrivals'],
+  ['outfits', 'Tops'],
+  ['trousers', 'Bottoms'],
+  ['collections', 'Collections'],
+];
 const blank = { slug: '', name: '', category: 'Outfit', desc: '', price: '', oldPrice: '', sizes: [],
   colors: [], images: [], colorImages: {}, locations: ['collections'], insta: '', active: true, new: false, quantity: '', inventoryVersion: 0 };
 
@@ -14,11 +19,12 @@ export default function Admin({ products, signatureImages, lowStock }) {
   const [product, setProduct] = useState(blank);
   const [images, setImages] = useState([]);
   const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState('');
+  const busy = Boolean(pending);
   const [editorVersion, setEditorVersion] = useState(0);
   const [colorImages, setColorImages] = useState({});
   const [search, setSearch] = useState('');
-  const [preview, setPreview] = useState({ name: '', price: '' });
+  const [preview, setPreview] = useState({ name: '', price: '', badgeText: '' });
   const editorHeading = useRef(null);
   const archived = products.filter(item => item.archivedAt);
   const visibleProducts = products.filter(item => !item.archivedAt &&
@@ -27,16 +33,16 @@ export default function Admin({ products, signatureImages, lowStock }) {
   const choose = selected => {
     setProduct(selected);
     setImages(selected.images);
-    setPreview({ name: selected.name, price: selected.price });
+    setPreview({ name: selected.name, price: selected.price, badgeText: selected.badge?.label ?? '' });
     setColorImages(selected.colorImages || {});
     setEditorVersion(v => v + 1);
     setNotice('');
     requestAnimationFrame(() => editorHeading.current?.focus());
   };
-  async function run(task) {
-    setBusy(true);
+  async function run(message, task) {
+    setPending(message);
     setNotice('');
-    try { await task(); } catch (error) { setNotice(error.message); } finally { setBusy(false); }
+    try { await task(); } catch (error) { setNotice(error.message); } finally { setPending(''); }
   }
 
   return <>
@@ -71,17 +77,18 @@ export default function Admin({ products, signatureImages, lowStock }) {
           <summary>Deleted products</summary>
           <ul>{archived.map(item => <li key={item.slug}>
             {item.name}{' '}
-            <button type="button" disabled={busy} onClick={() => run(async () => {
+            <button type="button" disabled={busy} onClick={() => run('Restoring product…', async () => {
               await adminPost('products', { originalSlug: item.slug, inventoryVersion: item.inventoryVersion, action: 'restore' });
               window.location.reload();
             })}>Restore</button>
           </li>)}</ul>
         </details>}
+        {pending === 'Restoring product…' && <p role="status">{pending}</p>}
       </aside>
       <form className="admin-editor" key={editorVersion} onSubmit={event => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
-        run(async () => {
+        run('Saving product…', async () => {
           const selectedLocations = data.getAll('locations');
           if (data.has('new') && !selectedLocations.includes('new')) selectedLocations.push('new');
           const colors = String(data.get('colors')).split('\n').filter(line => line.trim()).map(line => {
@@ -95,7 +102,7 @@ export default function Admin({ products, signatureImages, lowStock }) {
             category: data.get('category'), price: Number(data.get('price')),
             oldPrice: data.get('oldPrice') ? Number(data.get('oldPrice')) : null, desc: data.get('desc'),
             insta: data.get('insta'), sizes: String(data.get('sizes')).split(',').map(v => v.trim()).filter(Boolean),
-            colors, images, colorImages, locations: selectedLocations, active: data.has('active'), new: data.has('new'),
+            colors, images, colorImages, badgeText: data.get('badgeText'), locations: selectedLocations, active: data.has('active'), new: data.has('new'),
           });
           window.location.reload();
         });
@@ -105,6 +112,7 @@ export default function Admin({ products, signatureImages, lowStock }) {
           <div className="admin-product-photo">{images[0] && <img src={images[0]} alt="Product cover preview" />}</div>
           <div><small>Store preview</small><strong>{preview.name || 'Product name'}</strong>
             {Number(preview.price) > 0 && <span>{formatPrice(Number(preview.price))}</span>}
+            {preview.badgeText.trim() && <span className="admin-badge-preview">{preview.badgeText.trim()}</span>}
           </div>
         </div>
         <label>Name <input name="name" value={preview.name} maxLength={120} required
@@ -124,21 +132,26 @@ export default function Admin({ products, signatureImages, lowStock }) {
         <label>Instagram details link (optional) <input name="insta" type="url" defaultValue={product.insta} /></label>
         <fieldset>
           <legend>Show in</legend>
-          {locations.map(location => <label key={location}><input type="checkbox" name="locations" value={location}
-            defaultChecked={product.locations?.includes(location)} /> {location}</label>)}
+          {locations.map(([location, label]) => <label key={location}><input type="checkbox" name="locations" value={location}
+            defaultChecked={product.locations?.includes(location)} /> {label}</label>)}
         </fieldset>
         <fieldset>
           <legend>Storefront status</legend>
           <label><input type="checkbox" name="active" defaultChecked={product.active} /> Visible</label>
           <label><input type="checkbox" name="new" defaultChecked={product.new} /> Mark as new</label>
         </fieldset>
+        <label>Badge text (optional)
+          <input name="badgeText" maxLength={40} placeholder="e.g. Limited Edition" value={preview.badgeText}
+            onChange={event => setPreview({ ...preview, badgeText: event.target.value })} />
+        </label>
         <fieldset className="admin-images">
           <legend>Product images</legend>
           <label>Upload JPEG, PNG or WebP (up to 2 MB per image)
             <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={busy} onChange={event => {
               const files = Array.from(event.currentTarget.files);
               event.currentTarget.value = '';
-              run(async () => {
+              if (!files.length) return;
+              run('Uploading images…', async () => {
                 if (images.length + files.length > 16) throw new Error('Choose up to 16 images per product.');
                 for (const file of files) {
                   if (file.size > 2 * 1024 * 1024) throw new Error(file.name + ' exceeds 2 MB.');
@@ -162,15 +175,15 @@ export default function Admin({ products, signatureImages, lowStock }) {
             </select>
           </label>)}
         </fieldset>
-        <button className="btn btn-solid" disabled={busy}>Save product</button>
+        <button className="btn btn-solid" disabled={busy}>{pending === 'Saving product…' ? 'Saving…' : 'Save product'}</button>
         {product.slug && <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => {
           if (!window.confirm('Delete this product from the store? You can restore it later.')) return;
-          run(async () => {
+          run('Deleting product…', async () => {
             await adminPost('products', { originalSlug: product.slug, inventoryVersion: product.inventoryVersion, action: 'archive' });
             window.location.reload();
           });
         }}>Delete product</button>}
-        <p role="status">{notice}</p>
+        <p role="status">{pending || notice}</p>
       </form>
     </div>
     <AdminInventory products={products} lowStock={lowStock} />

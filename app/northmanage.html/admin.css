@@ -59,3 +59,12 @@
   .admin-grid { grid-template-columns: 1fr; gap: 1rem; }
   .admin-sign-out { margin-inline-start: 0; }
 }
+.admin-badge-preview {
+  justify-self: start;
+  max-width: 100%;
+  padding: .15rem .5rem;
+  border-radius: .25rem;
+  background: var(--green-800);
+  color: var(--cream);
+  font-size: .75rem;
+}
