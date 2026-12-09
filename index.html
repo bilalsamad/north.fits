@@ -36,7 +36,7 @@
     <link rel="icon" href="NORTH%20FITS%20LOGO.png" />
 
     <!-- Stylesheet -->
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
 </head>
 
 <body>
@@ -58,7 +58,7 @@
   <!-- Header -->
   <header class="header">
     <div class="container header-inner">
-      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+      <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
         <span></span><span></span><span></span>
       </button>
 
@@ -88,17 +88,23 @@
   </header>
 
   <!-- Mobile nav -->
-  <div class="mobile-menu" data-mobile-menu>
-    <nav aria-label="Mobile">
+  <dialog id="mobile-menu" class="mobile-menu" data-mobile-menu aria-labelledby="mobile-menu-title">
+    <div class="mobile-menu-head">
+      <span id="mobile-menu-title" class="mobile-menu-title">North Fits</span>
+      <button class="mobile-menu-close" type="button" data-mobile-menu-close aria-label="Close menu" autofocus>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <nav aria-label="Primary">
       <ul>
-        <li><a href="index.html">Home</a></li>
+        <li><a href="index.html" aria-current="page">Home</a></li>
         <li><a href="arrivals.html">New Arrivals</a></li>
         <li><a href="bottoms.html">Bottoms</a></li>
         <li><a href="tops.html">Tops</a></li>
         <li><a href="collections.html">Collections</a></li>
-              </ul>
+      </ul>
     </nav>
-  </div>
+  </dialog>
 
   <!-- Hero -->
   <section class="hero">
@@ -322,6 +328,6 @@
   
   <script src="products.js"></script>
   <script src="pakistan-cities.js"></script>
-  <script src="script.js?v=4"></script>
+  <script src="script.js?v=5"></script>
 </body>
 </html>

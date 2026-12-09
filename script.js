@@ -918,21 +918,33 @@ document.addEventListener('keydown', (e) => {
 const navToggle = document.querySelector('.nav-toggle');
 const mobileMenu = document.querySelector('[data-mobile-menu]');
 
-navToggle?.addEventListener('click', () => {
-  const open = mobileMenu.classList.toggle('open');
-  navToggle.classList.toggle('open', open);
-  navToggle.setAttribute('aria-expanded', String(open));
-  document.body.classList.toggle('nav-open', open);
-});
+if (navToggle && mobileMenu) {
+  const mobileNavViewport = window.matchMedia('(max-width: 768px)');
 
-mobileMenu?.querySelectorAll('a').forEach((a) =>
-  a.addEventListener('click', () => {
-    mobileMenu.classList.remove('open');
-    navToggle.classList.remove('open');
+  navToggle.addEventListener('click', () => {
+    mobileMenu.showModal();
+    navToggle.setAttribute('aria-expanded', 'true');
+    document.body.classList.add('nav-open');
+  });
+
+  mobileMenu.addEventListener('click', (event) => {
+    const outside = event.target === mobileMenu && event.clientX > mobileMenu.getBoundingClientRect().right;
+    if (outside || event.target.closest('[data-mobile-menu-close], a')) mobileMenu.close();
+  });
+
+  mobileMenu.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') event.stopPropagation();
+  });
+
+  mobileMenu.addEventListener('close', () => {
     navToggle.setAttribute('aria-expanded', 'false');
     document.body.classList.remove('nav-open');
-  })
-);
+  });
+
+  mobileNavViewport.addEventListener('change', (event) => {
+    if (!event.matches && mobileMenu.open) mobileMenu.close();
+  });
+}
 
 /* ---------- Inquiry form ----------
    Har page ke bottom par "Send Inquiry" form — customer apni
@@ -1197,7 +1209,7 @@ function buildCheckout() {
 
       <footer class="co-foot">
         <button class="btn btn-ghost co-back-btn" data-co-back>Back</button>
-        <button class="btn btn-solid co-next-btn" data-co-next>Continue to Proceed Order</button>
+        <button class="btn btn-solid co-next-btn" data-co-next>Continue</button>
       </footer>
 
       <div class="co-success" data-co-success>
@@ -1430,6 +1442,8 @@ function goCoStep(n) {
 
   const back = document.querySelector('[data-co-back]');
   if (back) back.hidden = n === 0;
+  const next = document.querySelector('[data-co-next]');
+  if (next) next.textContent = n === CO_STEPS.length - 1 ? 'Place Order' : 'Continue';
 
   clearCoErrors();
 }

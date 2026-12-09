@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="icon" href="NORTH%20FITS%20LOGO.png" />
-    <link rel="stylesheet" href="styles.css?v=4" />
+    <link rel="stylesheet" href="styles.css?v=5" />
   </head>
   <body>
 
@@ -29,7 +29,7 @@
 
     <header class="header">
       <div class="container header-inner">
-        <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">
+        <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu" aria-haspopup="dialog">
           <span></span><span></span><span></span>
         </button>
 
@@ -58,17 +58,23 @@
       </div>
     </header>
 
-    <div class="mobile-menu" data-mobile-menu>
-      <nav aria-label="Mobile">
+    <dialog id="mobile-menu" class="mobile-menu" data-mobile-menu aria-labelledby="mobile-menu-title">
+      <div class="mobile-menu-head">
+        <span id="mobile-menu-title" class="mobile-menu-title">North Fits</span>
+        <button class="mobile-menu-close" type="button" data-mobile-menu-close aria-label="Close menu" autofocus>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+        </button>
+      </div>
+      <nav aria-label="Primary">
         <ul>
           <li><a href="index.html">Home</a></li>
           <li><a href="arrivals.html">New Arrivals</a></li>
           <li><a href="bottoms.html">Bottoms</a></li>
           <li><a href="tops.html">Tops</a></li>
-          <li><a href="collections.html">Collections</a></li>
-                </ul>
+          <li><a href="collections.html" aria-current="page">Collections</a></li>
+        </ul>
       </nav>
-    </div>
+    </dialog>
 
     <section class="page-hero">
       <span class="page-hero-mark">North Fits</span>
@@ -188,6 +194,6 @@
     
     <script src="products.js"></script>
     <script src="pakistan-cities.js"></script>
-    <script src="script.js?v=4"></script>
+    <script src="script.js?v=5"></script>
   </body>
   </html>
