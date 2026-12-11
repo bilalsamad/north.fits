@@ -1,40 +1,47 @@
 import HomeHero from "./HomeHero";
 import ProductGrid from "./ProductGrid";
+import "./signature-cards.css";
 import { productPath } from "../lib/shop";
 
 function collectionLink(products, slug, fallback) {
   return products.some(product => product.slug === slug) ? productPath(slug) : fallback;
 }
 
+function SignatureCards({ products, images }) {
+  return (
+    <div className="collections signature-cards">
+      <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"0"}>
+        <div className={"collection-visual vis-outfits"} style={{ background: "url(" + images[0] + ") center/contain no-repeat" }}>
+          <span className={"collection-chip"}>{"Shop Hoodies"}</span>
+        </div>
+        <div className={"collection-meta"}>
+          <h3>{"Signature Hoodie"}</h3>
+          <p>{"Premium heavy fabric · Relaxed fit · Everyday layer"}</p>
+        </div>
+      </a>
+      <a href="/tops" className="collection-item">
+        <div className={"collection-visual vis-outfits"} style={{ background: "url(" + images[1] + ") center/contain no-repeat" }}>
+          <span className={"collection-chip"}>{"Shop Tops"}</span>
+        </div>
+        <div className={"collection-meta"}>
+          <h3>{"Signature Tops"}</h3>
+          <p>{"Complete looks · Co-ords · Limited sets"}</p>
+        </div>
+      </a>
+    </div>
+  );
+}
+
 export function IndexPageContent({ products, signatureImages, homeSlides }) {
   return (
     <main>
       <HomeHero slides={homeSlides} />
-      <section className={"section"} id={"collections"}>
+      <section className="section home-signatures" id="collections">
         <div className={"container"}>
           <div className={"section-head"}>
             <h2>{"Signature Collections"}</h2>
           </div>
-          <div className={"collections"}>
-            <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"0"}>
-              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[0] + ") center/contain no-repeat" }}>
-                <span className={"collection-chip"}>{"Shop Hoodies"}</span>
-              </div>
-              <div className={"collection-meta"}>
-                <h3>{"Signature Hoodie"}</h3>
-                <p>{"Premium heavy fabric · Relaxed fit · Everyday layer"}</p>
-              </div>
-            </a>
-            <a href="/tops" className="collection-item">
-              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[1] + ") center/contain no-repeat" }}>
-                <span className={"collection-chip"}>{"Shop Tops"}</span>
-              </div>
-              <div className={"collection-meta"}>
-                <h3>{"Signature Tops"}</h3>
-                <p>{"Complete looks · Co-ords · Limited sets"}</p>
-              </div>
-            </a>
-          </div>
+          <SignatureCards products={products} images={signatureImages} />
         </div>
       </section>
       <section className={"section section-tint"} id={"new-arrivals"}>
@@ -218,26 +225,7 @@ export function CollectionsPageContent({ products, signatureImages }) {
             <p className={"eyebrow"}>{"Shop by Category"}</p>
             <h2>{"Signature Collections"}</h2>
           </div>
-          <div className={"collections"}>
-            <a href={collectionLink(products, "signature-hoodie", "/tops")} className={"collection-item"} data-collection={"0"}>
-              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[0] + ") center/contain no-repeat" }}>
-                <span className={"collection-chip"}>{"Shop Hoodies"}</span>
-              </div>
-              <div className={"collection-meta"}>
-                <h3>{"Signature Hoodie"}</h3>
-                <p>{"Premium heavy fabric · Relaxed fit · Everyday layer"}</p>
-              </div>
-            </a>
-            <a href="/tops" className="collection-item">
-              <div className={"collection-visual vis-outfits"} style={{ background: "url(" + signatureImages[1] + ") center/contain no-repeat" }}>
-                <span className={"collection-chip"}>{"Shop Tops"}</span>
-              </div>
-              <div className={"collection-meta"}>
-                <h3>{"Signature Tops"}</h3>
-                <p>{"Complete looks · Co-ords · Limited sets"}</p>
-              </div>
-            </a>
-          </div>
+          <SignatureCards products={products} images={signatureImages} />
         </div>
       </section>
       <section className={"section"}>

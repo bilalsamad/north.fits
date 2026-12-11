@@ -1,0 +1,33 @@
+.collections.signature-cards {
+  width: 75%;
+  margin-inline: auto;
+  gap: 1.35rem;
+}
+
+.signature-cards .collection-meta {
+  padding: clamp(.85rem, 2vw, 1.25rem);
+}
+
+.signature-cards .collection-meta h3 {
+  font-size: clamp(1.15rem, 2.2vw, 1.4rem);
+  line-height: 1.25;
+}
+
+.signature-cards .collection-meta p {
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+.signature-cards .collection-chip {
+  bottom: .85rem;
+  padding: .45rem .8rem;
+  white-space: nowrap;
+}
+
+.section.home-signatures {
+  padding-block-end: clamp(1.65rem, 4vw, 3rem);
+}
+
+.home-signatures + #new-arrivals {
+  padding-block-start: clamp(1.65rem, 4vw, 3rem);
+}
