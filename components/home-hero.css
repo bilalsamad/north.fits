@@ -7,10 +7,6 @@
   padding: clamp(16px, 3vw, 44px);
 }
 
-.home-hero--sale {
-  background: radial-gradient(ellipse at 24% 12%, #1d4030, #0b271d 68%);
-}
-
 .home-hero__layout {
   max-width: 1320px;
   margin: 0 auto;
@@ -45,54 +41,6 @@
 .home-hero h1 em {
   font-weight: inherit;
   color: var(--hero-accent);
-}
-
-.home-hero__offer {
-  margin: 14px 0 0;
-  font-size: clamp(1rem, 2vw, 1.35rem);
-}
-
-.home-hero__offer strong {
-  color: var(--hero-accent);
-}
-
-.home-hero__countdown {
-  margin: 22px 0 0;
-}
-
-.home-hero__countdown > p {
-  margin: 0 0 8px;
-  font-size: .7rem;
-  font-weight: 700;
-  letter-spacing: .15em;
-  text-transform: uppercase;
-}
-
-.home-hero__clock {
-  display: inline-grid;
-  grid-template-columns: repeat(3, minmax(65px, 80px));
-  border: 1px solid var(--hero-line);
-}
-
-.home-hero__unit {
-  display: grid;
-  gap: 4px;
-  padding: 9px 6px;
-  text-align: center;
-}
-
-.home-hero__unit + .home-hero__unit {
-  border-left: 1px solid var(--hero-line);
-}
-
-.home-hero__unit strong {
-  font-size: 1.5rem;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.home-hero__unit small {
-  font-size: .65rem;
 }
 
 .home-hero__description {

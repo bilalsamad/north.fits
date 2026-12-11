@@ -9,7 +9,7 @@ function collectionLink(products, slug, fallback) {
 export function IndexPageContent({ products, signatureImages }) {
   return (
     <main>
-      <HomeHero initialNow={Date.now()} />
+      <HomeHero />
       <section className={"section"} id={"collections"}>
         <div className={"container"}>
           <div className={"section-head"}>
