@@ -91,7 +91,7 @@ export function ArrivalsPageContent({ products }) {
   return (
     <main>
       <section className={"page-hero"}>
-        <span className={"page-hero-mark"}>{"North Fits"}</span>
+        <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Just Dropped"}</p>
           <h1>{"New Arrivals"}</h1>
@@ -129,7 +129,7 @@ export function BottomsPageContent({ products }) {
   return (
     <main>
       <section className={"page-hero"}>
-        <span className={"page-hero-mark"}>{"North Fits"}</span>
+        <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Tailored Bottoms"}</p>
           <h1>{"Premium Bottoms"}</h1>
@@ -167,7 +167,7 @@ export function TopsPageContent({ products }) {
   return (
     <main>
       <section className={"page-hero"}>
-        <span className={"page-hero-mark"}>{"North Fits"}</span>
+        <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Complete Looks"}</p>
           <h1>{"Trendy Signature Tops"}</h1>
@@ -205,7 +205,7 @@ export function CollectionsPageContent({ products, signatureImages }) {
   return (
     <main>
       <section className={"page-hero"}>
-        <span className={"page-hero-mark"}>{"North Fits"}</span>
+        <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"The Full Edit"}</p>
           <h1>{"All Collections"}</h1>
@@ -271,7 +271,7 @@ export function AboutPageContent({ products }) {
   return (
     <main>
       <section className={"page-hero"}>
-        <span className={"page-hero-mark"}>{"North Fits"}</span>
+        <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Our Story"}</p>
           <h1>{"The North Fits Standard"}</h1>
