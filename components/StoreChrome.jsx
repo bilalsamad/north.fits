@@ -1,3 +1,5 @@
+import "./store-header.css";
+
 export function StoreHeader({ current }) {
   return (
     <>
@@ -11,10 +13,9 @@ export function StoreHeader({ current }) {
             <span />
             <span />
           </button>
-          <a href={"/"}>
-            <span className={"brand-frame"}>
-              <img src={"/NORTH%20FITS%20LOGO.png"} alt={"North Fits"} />
-            </span>
+          <a className="header-wordmark" href="/" aria-label="North Fitz home">
+            <span className="header-wordmark__mark" aria-hidden="true" />
+            <span>North Fitz</span>
           </a>
           <nav className={"nav"} aria-label={"Primary"}>
             <ul>

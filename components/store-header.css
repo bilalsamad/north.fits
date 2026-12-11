@@ -1,0 +1,54 @@
+.header .header-inner {
+  gap: clamp(.75rem, 2vw, 1.5rem);
+  padding-block: .55rem;
+}
+
+.header-wordmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  min-height: 44px;
+  flex: 0 0 auto;
+  color: var(--green-700);
+  font: italic 700 clamp(1.3rem, 2.6vw, 1.65rem)/1 Georgia, serif;
+  letter-spacing: -.045em;
+  white-space: nowrap;
+}
+
+.header-wordmark__mark {
+  display: block;
+  flex: 0 0 auto;
+  width: clamp(27px, 5vw, 33px);
+  aspect-ratio: 4 / 3;
+  background: currentColor;
+  mask: url('/nf-header-mark.png') center / contain no-repeat;
+}
+
+.header-wordmark:focus-visible {
+  outline: 2px solid var(--green-600);
+  outline-offset: 3px;
+}
+
+@media (min-width: 769px) and (max-width: 950px) {
+  .header .nav ul { gap: .9rem; }
+}
+
+@media (max-width: 768px) {
+  .header .header-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: .25rem;
+    width: 95%;
+    padding-block: .35rem;
+  }
+
+  .header .header-actions {
+    justify-self: end;
+    gap: .3rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .header .header-actions .icon-btn { width: 38px; height: 38px; }
+}
