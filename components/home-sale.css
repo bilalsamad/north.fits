@@ -1,7 +1,6 @@
 .home-sale {
   background: #142b22;
-  color: #fbf8f1;
-  border-bottom: 1px solid #b99a5b;
+  border-bottom: 1px solid #dfd3bb;
 }
 
 .home-sale__poster {
@@ -11,50 +10,70 @@
 }
 
 .home-sale__details {
-  padding: .85rem 1rem 1rem;
+  padding: clamp(1.05rem, 3vw, 1.7rem) 1rem;
+  background: radial-gradient(ellipse at top, #fffdf8, #f4ebda 88%);
+  color: var(--green-900);
   text-align: center;
 }
 
 .home-sale__details h1 {
-  font: 700 clamp(1.15rem, 3vw, 1.55rem)/1.2 var(--display);
+  font: italic 500 clamp(1.65rem, 4.5vw, 2.65rem)/1.07 Georgia, serif;
+  letter-spacing: -.035em;
 }
 
-.home-sale__deadline,
-.home-sale__offer {
-  color: #ece0c5;
-  font-size: clamp(.72rem, 2vw, .88rem);
-}
-
-.home-sale__deadline { margin-top: .2rem; }
-.home-sale__offer { margin-top: .45rem; }
-
-.home-sale__offer a {
-  text-decoration: underline;
-  text-underline-offset: .18em;
+.home-sale__deadline {
+  margin-top: .35rem;
+  color: #536152;
+  font-size: clamp(.68rem, 1.9vw, .78rem);
+  font-weight: 700;
+  letter-spacing: .11em;
+  text-transform: uppercase;
 }
 
 .home-sale__clock {
-  display: inline-flex;
-  gap: .4rem;
-  margin-top: .55rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 24rem);
+  gap: clamp(.45rem, 2vw, .9rem);
+  margin: .85rem auto 0;
 }
 
 .home-sale__clock > span {
   display: grid;
-  min-width: 62px;
-  padding: .35rem .55rem;
-  border: 1px solid rgba(216, 195, 154, .45);
+  justify-items: center;
+  gap: .28rem;
+  padding: clamp(.55rem, 2.2vw, .8rem) .25rem;
+  background: #fffdf7;
+  border: 1px solid #e1d3ba;
+  border-radius: 12px;
+  box-shadow: 0 6px 14px rgba(48, 37, 17, .065);
 }
 
 .home-sale__clock strong {
-  font-size: clamp(1.15rem, 4vw, 1.6rem);
+  font: 700 clamp(1.8rem, 7vw, 2.85rem)/1 var(--display);
   font-variant-numeric: tabular-nums;
-  line-height: 1.2;
+  letter-spacing: -.045em;
 }
 
 .home-sale__clock small {
-  color: #ece0c5;
-  font-size: .68rem;
+  color: #556051;
+  font-size: clamp(.62rem, 1.8vw, .72rem);
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.home-sale__offer {
+  margin-top: .65rem;
+  color: #40523f;
+  font-size: .82rem;
+  font-weight: 600;
+}
+
+.home-sale__offer a {
+  color: var(--green-900);
+  text-decoration: underline;
+  text-underline-offset: .18em;
 }
 
 .home-sale + #collections { padding-block-start: clamp(1.75rem, 4vw, 3rem); }
