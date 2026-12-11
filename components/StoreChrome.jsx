@@ -13,9 +13,9 @@ export function StoreHeader({ current }) {
             <span />
             <span />
           </button>
-          <a className="header-wordmark" href="/" aria-label="North Fitz home">
+          <a className="header-wordmark" href="/" aria-label="North Fits home">
             <span className="header-wordmark__mark" aria-hidden="true" />
-            <span>North Fitz</span>
+            <span>North Fits</span>
           </a>
           <nav className={"nav"} aria-label={"Primary"}>
             <ul>
