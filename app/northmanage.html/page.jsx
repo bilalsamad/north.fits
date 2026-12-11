@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation';
 import { adminConfigured, isAdmin } from '../../lib/admin-session';
 import { getAdminProducts, LOW_STOCK } from '../../lib/catalog';
+import { getHomeSlides } from '../../lib/home-slide-settings';
 import { getSignatureImages } from '../../lib/signature-images';
 import Admin from '../../components/Admin';
 import AdminNavigation from '../../components/AdminNavigation';
@@ -17,15 +18,15 @@ export default async function AdminPage({ searchParams }) {
   if (signedIn && ordersPage !== undefined) {
     redirect('/northmanage.html/sales?ordersPage=' + encodeURIComponent(String(ordersPage)));
   }
-  const [products, signatureImages] = signedIn
-    ? await Promise.all([getAdminProducts(), getSignatureImages()])
-    : [[], []];
+  const [products, signatureImages, homeSlides] = signedIn
+    ? await Promise.all([getAdminProducts(), getSignatureImages(), getHomeSlides()])
+    : [[], [], []];
 
   return <main className="container admin">
     <header><p className="eyebrow">North Fits</p><h1>{signedIn ? 'Product management' : 'Store Admin'}</h1><a href="/">View storefront</a></header>
     {signedIn ? <>
       <AdminNavigation section="products" />
-      <Admin products={products} signatureImages={signatureImages} lowStock={LOW_STOCK} />
+      <Admin products={products} signatureImages={signatureImages} homeSlides={homeSlides} lowStock={LOW_STOCK} />
     </> : configured ? <AdminSignIn />
       : <p role="status">Admin email verification opens after MongoDB and the mail server are connected.</p>}
   </main>;

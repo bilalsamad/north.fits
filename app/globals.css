@@ -4296,6 +4296,9 @@ body {
 .admin-stock button { margin-top: .45rem; }
 .admin-signatures, .admin-sales { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 .admin-signatures img { width: 100%; height: 7rem; object-fit: contain; display: block; margin-block: .3rem; }
+.admin-home-slides { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.admin-home-slides fieldset { min-width: 0; }
+.admin-home-slides fieldset label { display: grid; gap: .25rem; margin: .5rem 0; }
 .admin-sales { margin-block: 1rem; }
 .admin-sales > div { padding: .55rem; background: var(--beige-200); border-radius: 6px; }
 .admin-sales dd { margin: 0; font-weight: 700; }

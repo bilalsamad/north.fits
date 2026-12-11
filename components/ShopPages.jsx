@@ -6,14 +6,13 @@ function collectionLink(products, slug, fallback) {
   return products.some(product => product.slug === slug) ? productPath(slug) : fallback;
 }
 
-export function IndexPageContent({ products, signatureImages }) {
+export function IndexPageContent({ products, signatureImages, homeSlides }) {
   return (
     <main>
-      <HomeHero />
+      <HomeHero slides={homeSlides} />
       <section className={"section"} id={"collections"}>
         <div className={"container"}>
           <div className={"section-head"}>
-            <p className={"eyebrow"}>{"Shop by Category"}</p>
             <h2>{"Signature Collections"}</h2>
           </div>
           <div className={"collections"}>

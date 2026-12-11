@@ -15,7 +15,7 @@ const locations = [
 const blank = { slug: '', name: '', category: 'Outfit', desc: '', price: '', oldPrice: '', sizes: [],
   colors: [], images: [], colorImages: {}, locations: ['collections'], insta: '', active: true, new: false, quantity: '', inventoryVersion: 0 };
 
-export default function Admin({ products, signatureImages, lowStock }) {
+export default function Admin({ products, signatureImages, homeSlides, lowStock }) {
   const [product, setProduct] = useState(blank);
   const [images, setImages] = useState([]);
   const [notice, setNotice] = useState('');
@@ -187,6 +187,6 @@ export default function Admin({ products, signatureImages, lowStock }) {
       </form>
     </div>
     <AdminInventory products={products} lowStock={lowStock} />
-    <AdminStorefront signatureImages={signatureImages} />
+    <AdminStorefront signatureImages={signatureImages} homeSlides={homeSlides} />
   </>;
 }
