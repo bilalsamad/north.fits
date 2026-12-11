@@ -1,3 +1,4 @@
+import HomeHero from "./HomeHero";
 import ProductGrid from "./ProductGrid";
 import { productPath } from "../lib/shop";
 
@@ -8,67 +9,7 @@ function collectionLink(products, slug, fallback) {
 export function IndexPageContent({ products, signatureImages }) {
   return (
     <main>
-      <section className={"hero"}>
-        <div className={"hero-floaters"} aria-hidden={"true"}>
-          <span className={"floater f1"} />
-          <span className={"floater f2"} />
-          <span className={"floater f3"} />
-          <span className={"floater f4"} />
-          <span className={"floater f5"} />
-        </div>
-        <div className={"container hero-inner"}>
-          <div className={"hero-copy"}>
-            <p className={"eyebrow"} data-hero-eyebrow="">{"North Fits · Autumn / Winter ’26"}</p>
-            <h1 data-hero-title="">{"Tailored to be"}
-              <br />
-              <em>{"Noticed."}</em>
-            </h1>
-            <p className={"lead"} data-hero-lead="">{"Premium fits, modern silhouettes and precision tailoring — trousers and outfits crafted for the man who leads the room."}</p>
-            <div className={"hero-cta"}>
-              <a href={"/arrivals"} className={"btn btn-solid"}>{"Shop New Arrivals"}</a>
-              <a href={"/collections"} className={"btn btn-ghost"}>{"Explore Collections"}</a>
-            </div>
-            <ul className={"hero-meta"}>
-              <li>{"25+ Curated Styles"}</li>
-              <li>{"Premium Fabrics"}</li>
-              <li>{"Made to Fit"}</li>
-            </ul>
-          </div>
-          <div className={"hero-visual"}>
-            <div className={"brand-stage"}>
-              <span className={"brand-frame seal-center"}>
-                <img src={"/NORTH%20FITS%20LOGO.png"} alt={"North Fits logo"} />
-              </span>
-              <svg className={"seal-ring"} viewBox={"0 0 220 220"} aria-hidden={"true"}>
-                <defs>
-                  <path id={"seal-circle"} d={"M110,110 m-92,0 a92,92 0 1,1 184,0 a92,92 0 1,1 -184,0"} />
-                </defs>
-                <text className={"seal-text"}>
-                  <textPath href={"#seal-circle"}>{"\n                NORTH FITS · PREMIUM OUTFITS · TAILORED TROUSERS · NORTH FITS ·\n              "}</textPath>
-                </text>
-              </svg>
-              <svg className={"wave-lines"} viewBox={"0 0 260 60"} preserveAspectRatio={"none"} aria-hidden={"true"}>
-                <path className={"w1"} d={"M0 30 Q 32 4 65 30 T 130 30 T 195 30 T 260 30"} />
-                <path className={"w2"} d={"M0 40 Q 32 16 65 40 T 130 40 T 195 40 T 260 40"} />
-              </svg>
-              <span className={"spark s1"} />
-              <span className={"spark s2"} />
-              <span className={"spark s3"} />
-              <span className={"spark s4"} />
-              <span className={"spark s5"} />
-              <span className={"spark s6"} />
-              <span className={"spark s7"} />
-            </div>
-          </div>
-        </div>
-      </section>
-      <section className={"poster"}>
-        <div className={"poster-media"} style={{"backgroundImage": "url('/uploads/hero.png')"}} />
-        <div className={"poster-overlay"} />
-        <div className={"container poster-inner"}>
-          <a href={"/collections"} className={"btn btn-solid"}>{"Shop the Collection"}</a>
-        </div>
-      </section>
+      <HomeHero initialNow={Date.now()} />
       <section className={"section"} id={"collections"}>
         <div className={"container"}>
           <div className={"section-head"}>
