@@ -14,7 +14,7 @@ async function readOrders(searchParams) {
   const orders = (await database()).collection('orders');
   const [sales, productSales] = await Promise.all([orders.aggregate([{
     $group: { _id: null, orders: { $sum: 1 }, merchandise: { $sum: '$order.subtotal' },
-      delivery: { $sum: '$order.delivery' }, total: { $sum: '$order.total' } },
+      discounts: { $sum: '$order.discount' }, delivery: { $sum: '$order.delivery' }, total: { $sum: '$order.total' } },
   }]).next(), orders.aggregate([
     { $unwind: '$order.items' },
     { $sort: { createdAt: -1, _id: -1 } },
@@ -23,7 +23,7 @@ async function readOrders(searchParams) {
       value: { $sum: { $multiply: ['$order.items.price', '$order.items.qty'] } } } },
     { $sort: { value: -1, name: 1, _id: 1 } },
   ]).toArray()]);
-  const totals = sales ?? { orders: 0, merchandise: 0, delivery: 0, total: 0 };
+  const totals = sales ?? { orders: 0, merchandise: 0, discounts: 0, delivery: 0, total: 0 };
   const pageCount = Math.max(1, Math.ceil(totals.orders / PAGE_SIZE));
   const page = Number.isSafeInteger(raw) ? Math.max(1, Math.min(raw, pageCount)) : 1;
   const rows = await orders.find({}, { projection: { order: 1, email: 1 } })
@@ -42,7 +42,8 @@ export default async function SalesPage({ searchParams }) {
       <h2>Sales overview</h2>
       <dl className="admin-sales">
         <div><dt>Orders</dt><dd>{history.totals.orders}</dd></div>
-        <div><dt>Product sales value</dt><dd>{formatPrice(history.totals.merchandise)}</dd></div>
+        <div><dt>Products before discounts</dt><dd>{formatPrice(history.totals.merchandise)}</dd></div>
+        <div><dt>Coupon discounts</dt><dd>{formatPrice(history.totals.discounts)}</dd></div>
         <div><dt>Delivery charges</dt><dd>{formatPrice(history.totals.delivery)}</dd></div>
         <div><dt>Placed order value</dt><dd>{formatPrice(history.totals.total)}</dd></div>
       </dl>
@@ -50,7 +51,7 @@ export default async function SalesPage({ searchParams }) {
       <h2>Sales by product</h2>
       {history.productSales.length ? <div className="admin-table-wrap">
         <table className="admin-table">
-          <thead><tr><th scope="col">Product</th><th scope="col">Units ordered</th><th scope="col">Sales value</th></tr></thead>
+          <thead><tr><th scope="col">Product</th><th scope="col">Units ordered</th><th scope="col">Sales before discounts</th></tr></thead>
           <tbody>{history.productSales.map(item => <tr key={item._id}>
             <th scope="row">{item.name}</th><td>{item.units}</td><td>{formatPrice(item.value)}</td>
           </tr>)}</tbody>

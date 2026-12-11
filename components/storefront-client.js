@@ -1,3 +1,4 @@
+import { couponDiscount, couponError, normalizeCoupon, SALE_RATE } from '../lib/promotion';
 import { NF_PAKISTAN_CITIES } from '../lib/pakistan-cities';
 import { deliveryPrice, formatPrice, isCheckoutEmail, productPath, CASH_ON_DELIVERY, ONLINE_TRANSFER, isKarachi, paymentAllowed, paymentLabel } from '../lib/shop';
 
@@ -81,6 +82,39 @@ export function mountStorefront(PRODUCTS) {
   let toastTimer = null;
 
   const CART_KEY = 'nf-cart';
+  const COUPON_KEY = 'nf-cart-coupon';
+  const couponForm = cartEl.querySelector('[data-cart-coupon]');
+  const couponInput = couponForm.elements.coupon;
+  const couponStatus = couponForm.querySelector('[data-coupon-status]');
+  const couponRemove = couponForm.querySelector('[data-coupon-remove]');
+  let activeCoupon = '';
+  try { activeCoupon = normalizeCoupon(sessionStorage.getItem(COUPON_KEY)); } catch {}
+  if (couponError(activeCoupon)) activeCoupon = '';
+  couponInput.value = activeCoupon;
+
+  function setCoupon(code) {
+    activeCoupon = code;
+    couponInput.value = code;
+    try {
+      if (code) sessionStorage.setItem(COUPON_KEY, code);
+      else sessionStorage.removeItem(COUPON_KEY);
+    } catch {}
+  }
+
+  couponForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const code = normalizeCoupon(couponInput.value);
+    const error = code ? couponError(code) : 'Enter a coupon code.';
+    if (!error) setCoupon(code);
+    updateCartUI();
+    if (error) couponStatus.textContent = error;
+  });
+
+  couponRemove.addEventListener('click', () => {
+    setCoupon('');
+    updateCartUI();
+    couponStatus.textContent = 'Coupon removed.';
+  });
 
   function saveCart() {
     try {
@@ -99,6 +133,16 @@ export function mountStorefront(PRODUCTS) {
       cartCountEl.classList.toggle('is-empty', count === 0);
     }
     if (cartTotalEl) cartTotalEl.textContent = formatPrice(total);
+    const expired = couponError(activeCoupon);
+    if (expired) setCoupon('');
+    const discount = couponDiscount(total, activeCoupon);
+    const discountRow = cartEl.querySelector('[data-cart-discount]');
+    const discountedRow = cartEl.querySelector('[data-cart-discounted]');
+    discountRow.hidden = discountedRow.hidden = !discount;
+    discountRow.lastElementChild.textContent = '−' + formatPrice(discount);
+    discountedRow.lastElementChild.textContent = formatPrice(total - discount);
+    couponRemove.hidden = !activeCoupon;
+    couponStatus.textContent = expired || (activeCoupon ? activeCoupon + ' applied · ' + SALE_RATE + '% off products' : '');
 
     if (cartListEl) {
       if (count === 0) {
@@ -267,7 +311,7 @@ export function mountStorefront(PRODUCTS) {
             </div>
             <a class="qv-insta" data-qv-insta href="#" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
-              View detailing on Instagram
+              View on Instagram
             </a>
           </div>
           <button class="btn btn-solid qv-add" data-qv-add>Add to Cart</button>
@@ -397,14 +441,14 @@ export function mountStorefront(PRODUCTS) {
 
     const qvColors = Array.isArray(p.colors) ? p.colors : [];
     el.querySelector('[data-qv-colors]').innerHTML = qvColors
-      .map((c, i) => `<button class="swatch${i === 0 ? ' active' : ''}" data-qv-color="${i}" style="background:${c.hex};color:${c.hex}" data-tip="${escapeHtml(c.name)}" data-tip-dark="${isDarkColor(c.hex) ? 1 : 0}" aria-label="Colour ${escapeHtml(c.name)}"></button>`)
+      .map((c, i) => `<button type="button" class="qv-color-choice${i === 0 ? ' active' : ''}" data-qv-color="${i}" aria-pressed="${i === 0}"><span style="background:${c.hex}" aria-hidden="true"></span>${escapeHtml(c.name)}</button>`)
       .join('');
 
     renderQvGallery();
 
     const pSizes = (p.sizes && p.sizes.length) ? p.sizes : (SIZES[p.category] || []);
     el.querySelector('[data-qv-sizes]').innerHTML = pSizes
-      .map((s) => `<button class="qv-size" data-qv-size="${escapeHtml(s)}">${escapeHtml(s)}</button>`)
+      .map((s) => `<button type="button" class="qv-size" data-qv-size="${escapeHtml(s)}" aria-pressed="false">${escapeHtml(s)}</button>`)
       .join('');
     el.querySelector('[data-qv-note]').textContent = '';
     el.querySelector('[data-qv-add]').disabled = true;
@@ -436,7 +480,10 @@ export function mountStorefront(PRODUCTS) {
     const qvColor = e.target.closest('[data-qv-color]');
     if (qvColor) {
       qv.colorIdx = Number(qvColor.dataset.qvColor);
-      document.querySelectorAll('[data-qv-color]').forEach((b, i) => b.classList.toggle('active', i === qv.colorIdx));
+      document.querySelectorAll('[data-qv-color]').forEach((b, i) => {
+        b.classList.toggle('active', i === qv.colorIdx);
+        b.setAttribute('aria-pressed', String(i === qv.colorIdx));
+      });
       /* Colour badla → image area refresh (colour-wise khaas photo aati hai) */
       renderQvGallery();
       return;
@@ -445,7 +492,10 @@ export function mountStorefront(PRODUCTS) {
     const qvSize = e.target.closest('[data-qv-size]');
     if (qvSize) {
       qv.size = qvSize.dataset.qvSize;
-      document.querySelectorAll('[data-qv-size]').forEach((b) => b.classList.toggle('active', b === qvSize));
+      document.querySelectorAll('[data-qv-size]').forEach(b => {
+        b.classList.toggle('active', b === qvSize);
+        b.setAttribute('aria-pressed', String(b === qvSize));
+      });
       const addBtn = document.querySelector('[data-qv-add]');
       if (addBtn) addBtn.disabled = PRODUCTS[qv.index]?.inStock === false;
       const note = document.querySelector('[data-qv-note]');
@@ -1100,6 +1150,9 @@ export function mountStorefront(PRODUCTS) {
                   <span>Subtotal</span>
                   <strong data-co-review-subtotal>Rs. 0</strong>
                 </div>
+                <div class="co-del-row" data-co-discount hidden>
+                  <span>Coupon discount</span><strong></strong>
+                </div>
                 <div class="co-del-row">
                   <span>Delivery Charges</span>
                   <strong data-co-ship aria-live="polite">—</strong>
@@ -1306,12 +1359,13 @@ export function mountStorefront(PRODUCTS) {
   function calculateOrderTotals(items, city) {
     const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
     const delivery = city ? deliveryPrice(city) : null;
-    return { subtotal, delivery, total: delivery === null ? null : subtotal + delivery };
+    const discount = couponDiscount(subtotal, activeCoupon);
+    return { subtotal, delivery, discount, total: delivery === null ? null : subtotal - discount + delivery };
   }
 
   function renderCoSummary() {
     const city = getDeliveryCity();
-    const { subtotal, delivery, total } = calculateOrderTotals([...cartItems.values()], city);
+    const { subtotal, delivery, discount, total } = calculateOrderTotals([...cartItems.values()], city);
     const payment = document.querySelector('[data-co-payment]');
     const cod = payment.querySelector('[value="' + CASH_ON_DELIVERY + '"]');
     const transfer = payment.querySelector('[value="' + ONLINE_TRANSFER + '"]');
@@ -1328,6 +1382,9 @@ export function mountStorefront(PRODUCTS) {
       : transfer.checked ? 'Transfer instructions are available by replying to your order confirmation email.' : '';
     document.querySelector('[data-co-subtotal]').textContent = formatPrice(subtotal);
     document.querySelector('[data-co-review-subtotal]').textContent = formatPrice(subtotal);
+    const promoRow = document.querySelector('[data-co-discount]');
+    promoRow.hidden = !discount;
+    promoRow.lastElementChild.textContent = '−' + formatPrice(discount);
     document.querySelector('[data-co-ship]').textContent = delivery === null ? '—' : formatPrice(delivery);
     document.querySelector('[data-co-net]').textContent = total === null ? '—' : formatPrice(total);
   }
@@ -1577,6 +1634,7 @@ export function mountStorefront(PRODUCTS) {
 
               <div class="rc-totals">
                 <div class="rc-row"><span>Subtotal</span><b>${formatPrice(d.subtotal)}</b></div>
+                ${d.discount ? `<div class="rc-row"><span>Discount · ${escapeHtml(d.coupon)}</span><b>−${formatPrice(d.discount)}</b></div>` : ''}
                 <div class="rc-row"><span>Delivery Charges</span><b>${formatPrice(d.delivery)}</b></div>
                 <div class="rc-row rc-total"><span>Total</span><b>${formatPrice(d.total)}</b></div>
               </div>
@@ -1797,6 +1855,7 @@ export function mountStorefront(PRODUCTS) {
       y += strong ? 28 : 22;
     };
     trow('Subtotal', formatPrice(d.subtotal));
+    if (d.discount) trow('Coupon discount', '−' + formatPrice(d.discount));
     trow('Delivery Charges', formatPrice(d.delivery));
     y += 2;
     trow('TOTAL', formatPrice(d.total));
@@ -1865,10 +1924,17 @@ export function mountStorefront(PRODUCTS) {
     reference.style.display = 'none';
     try {
       const items = [...cartItems.values()];
+      const expired = couponError(activeCoupon);
+      if (expired) {
+        setCoupon('');
+        updateCartUI();
+        renderCoSummary();
+        throw new Error(expired + ' Review your updated total before placing the order.');
+      }
       const { customer, total } = buildReceiptData(items, city);
       const lines = items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
       const orderFingerprint = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-        new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod])))), byte => byte.toString(16).padStart(2, '0')).join('');
+        new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod, activeCoupon])))), byte => byte.toString(16).padStart(2, '0')).join('');
       const storageKey = 'nf-order-' + orderFingerprint;
       let key = crypto.randomUUID();
       try {
@@ -1877,7 +1943,7 @@ export function mountStorefront(PRODUCTS) {
       } catch {}
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total, paymentMethod }),
+        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total, paymentMethod, coupon: activeCoupon }),
         signal: AbortSignal.timeout(15000),
       });
       const result = await response.json();
@@ -1889,6 +1955,7 @@ export function mountStorefront(PRODUCTS) {
       reference.style.display = 'block';
       playTransactionSound();
       cartItems.clear();
+      setCoupon('');
       saveCart();
       updateCartUI();
       try { sessionStorage.removeItem(storageKey); } catch {}

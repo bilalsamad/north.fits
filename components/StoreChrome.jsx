@@ -167,10 +167,21 @@ export function StoreFooter() {
         </div>
         <ul className={"cart-list"} data-cart-list="" />
         <div className={"cart-foot"}>
+          <form className="cart-coupon" data-cart-coupon>
+            <label htmlFor="cart-coupon-code">Coupon code</label>
+            <div className="cart-coupon-field">
+              <input id="cart-coupon-code" name="coupon" placeholder="Enter coupon" maxLength={32} autoComplete="off" />
+              <button className="btn btn-ghost" type="submit">Apply</button>
+              <button className="btn btn-ghost" type="button" data-coupon-remove hidden>Remove</button>
+            </div>
+            <p data-coupon-status role="status"></p>
+          </form>
           <div className={"cart-total"}>
             <span>{"Subtotal"}</span>
             <strong data-cart-total="">{"Rs. 0"}</strong>
           </div>
+          <div className="cart-total cart-discount" data-cart-discount hidden><span>Coupon discount</span><strong></strong></div>
+          <div className="cart-total" data-cart-discounted hidden><span>Subtotal after discount</span><strong></strong></div>
           <button className={"btn btn-solid btn-block"} data-checkout="">{"Checkout"}</button>
           <p className={"cart-note"}>{"Delivery charges calculated at checkout."}</p>
         </div>

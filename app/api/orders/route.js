@@ -1,3 +1,4 @@
+import { couponDiscount, couponError, normalizeCoupon } from '../../../lib/promotion';
 import { createHash } from 'node:crypto';
 import { after } from 'next/server';
 import { database, hasDatabase, transaction } from '../../../lib/db';
@@ -59,6 +60,10 @@ export async function POST(request) {
   let customer;
   try { customer = getCustomer(input.customer); } catch (error) { return jsonError(error.message, 400); }
   const { paymentMethod } = input;
+  if (input.coupon != null && (typeof input.coupon !== 'string' || input.coupon.length > 32)) {
+    return jsonError('Enter a valid coupon code.', 400);
+  }
+  const coupon = normalizeCoupon(input.coupon);
   if (!paymentAllowed(customer.city, paymentMethod)) {
     return jsonError(isKarachi(customer.city)
       ? 'Choose Cash on Delivery or Online Transfer.'
@@ -66,7 +71,7 @@ export async function POST(request) {
   }
   const id = input.key.toLowerCase();
   const lines = input.items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
-  const requestHash = createHash('sha256').update(JSON.stringify([lines, customer, paymentMethod])).digest('hex');
+  const requestHash = createHash('sha256').update(JSON.stringify(coupon ? [lines, customer, paymentMethod, coupon] : [lines, customer, paymentMethod])).digest('hex');
   const quantities = new Map();
   for (const line of lines) quantities.set(line.slug, (quantities.get(line.slug) ?? 0) + line.qty);
 
@@ -91,7 +96,12 @@ export async function POST(request) {
 
       const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
       const delivery = deliveryPrice(customer.city);
-      if (input.expectedTotal !== subtotal + delivery) {
+      const createdAt = new Date();
+      const promotionError = couponError(coupon, createdAt.getTime());
+      if (promotionError) throw new OrderConflict(promotionError);
+      const discount = couponDiscount(subtotal, coupon, createdAt.getTime());
+      const total = subtotal - discount + delivery;
+      if (input.expectedTotal !== total) {
         throw new OrderConflict('The order total changed. Refresh the cart to review the current prices.');
       }
       for (const [slug, quantity] of quantities) {
@@ -104,10 +114,9 @@ export async function POST(request) {
       const counter = await db.collection('counters').findOneAndUpdate(
         { _id: 'orders' }, { $inc: { value: 1 } }, { ...opts, upsert: true, returnDocument: 'after' },
       );
-      const createdAt = new Date();
       const order = {
         orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery, paymentMethod,
-        total: subtotal + delivery,
+        total, ...(coupon && { coupon, discount }),
         date: createdAt.toLocaleString('en-GB', {
           timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
         }),

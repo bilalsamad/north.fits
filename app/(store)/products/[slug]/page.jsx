@@ -68,15 +68,24 @@ export default async function ProductPage({ params }) {
           <h1>{product.name}</h1>
           <p className="price">{formatPrice(product.price)}{product.oldPrice && <del>{formatPrice(product.oldPrice)}</del>}</p>
           <p className="product-detail-description">{product.desc}</p>
-          {product.insta && <a className="text-link" href={product.insta} target="_blank" rel="noreferrer">View details on Instagram</a>}
+          {product.insta && <a className="product-instagram" href={product.insta} target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
+            View on Instagram
+          </a>}
           <form className="product-detail-options" data-product-order={product.slug}>
-            <label>Size <select name="size" required defaultValue="">
-              <option value="" disabled>Select a size</option>
-              {product.sizes.map(size => <option key={size}>{size}</option>)}
-            </select></label>
-            {product.colors.length > 0 && <label>Colour <select name="color" defaultValue={product.colors[0].name}>
-              {product.colors.map(color => <option key={color.name}>{color.name}</option>)}
-            </select></label>}
+            <fieldset className="product-choices">
+              <legend>Size</legend>
+              <div>{product.sizes.map(size => <label key={size}>
+                <input name="size" type="radio" value={size} required /><span>{size}</span>
+              </label>)}</div>
+            </fieldset>
+            {product.colors.length > 0 && <fieldset className="product-choices">
+              <legend>Colour</legend>
+              <div>{product.colors.map((color, index) => <label key={color.name}>
+                <input name="color" type="radio" value={color.name} defaultChecked={index === 0} />
+                <span><i style={{ backgroundColor: color.hex }} aria-hidden="true" />{color.name}</span>
+              </label>)}</div>
+            </fieldset>}
             <button type="submit" className="btn btn-solid" disabled={product.inStock === false}>
               {product.inStock === false ? 'Out of stock' : 'Add to cart'}
             </button>
