@@ -1,4 +1,5 @@
 import "./store-header.css";
+import { SALE_END } from "../lib/promotion";
 
 export function StoreHeader({ current }) {
   return (
@@ -168,7 +169,7 @@ export function StoreFooter() {
         </div>
         <ul className={"cart-list"} data-cart-list="" />
         <div className={"cart-foot"}>
-          <form className="cart-coupon" data-coupon-form>
+          {Date.now() < SALE_END && <form className="cart-coupon" data-coupon-form>
             <label htmlFor="cart-coupon-code">Coupon code</label>
             <div className="cart-coupon-field">
               <input id="cart-coupon-code" name="coupon" placeholder="Enter coupon" maxLength={32} autoComplete="off" />
@@ -176,7 +177,7 @@ export function StoreFooter() {
               <button className="btn btn-ghost" type="button" data-coupon-remove hidden>Remove</button>
             </div>
             <p data-coupon-status role="status"></p>
-          </form>
+          </form>}
           <div className={"cart-total"}>
             <span>{"Subtotal"}</span>
             <strong data-cart-total="">{"Rs. 0"}</strong>

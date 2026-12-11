@@ -1,4 +1,4 @@
-import { couponDiscount, couponError, normalizeCoupon, SALE_RATE } from '../lib/promotion';
+import { couponDiscount, couponError, normalizeCoupon, SALE_END, SALE_RATE } from '../lib/promotion';
 import { NF_PAKISTAN_CITIES } from '../lib/pakistan-cities';
 import { deliveryPrice, formatPrice, isCheckoutEmail, productPath, CASH_ON_DELIVERY, ONLINE_TRANSFER, isKarachi, paymentAllowed, paymentLabel } from '../lib/shop';
 
@@ -121,6 +121,10 @@ export function mountStorefront(PRODUCTS) {
     const form = event.target.closest('[data-coupon-form]');
     if (!form) return;
     event.preventDefault();
+    if (Date.now() >= SALE_END) {
+      expireCoupon();
+      return;
+    }
     const code = normalizeCoupon(form.elements.coupon.value);
     const error = code ? couponError(code) : 'Enter a coupon code.';
     if (!error) setCoupon(code);
@@ -327,7 +331,7 @@ export function mountStorefront(PRODUCTS) {
               <span class="qv-save" data-qv-save></span>
               <strong data-coupon-price-result hidden></strong>
             </div>
-            <form class="cart-coupon product-coupon" data-coupon-form hidden>
+            ${Date.now() < SALE_END ? `<form class="cart-coupon product-coupon" data-coupon-form hidden>
               <label for="qv-coupon-code">Coupon code</label>
               <div class="cart-coupon-field">
                 <input id="qv-coupon-code" name="coupon" placeholder="Enter coupon" maxlength="32" autocomplete="off" />
@@ -335,7 +339,7 @@ export function mountStorefront(PRODUCTS) {
                 <button class="btn btn-ghost" type="button" data-coupon-remove hidden>Remove</button>
               </div>
               <p data-coupon-status role="status"></p>
-            </form>
+            </form>` : ''}
             <p class="qv-desc" data-qv-desc></p>
             <div class="qv-row">
               <span class="qv-label">Colour</span>
@@ -466,8 +470,10 @@ export function mountStorefront(PRODUCTS) {
     el.querySelector('[data-qv-desc]').textContent = p.desc || '';
     el.querySelector('[data-coupon-price]').dataset.couponPrice = p.inStock === false ? '0' : p.price;
     const productCoupon = el.querySelector('[data-coupon-form]');
-    productCoupon.hidden = p.inStock === false;
-    productCoupon.elements.coupon.value = activeCoupon;
+    if (productCoupon) {
+      productCoupon.hidden = p.inStock === false || Date.now() >= SALE_END;
+      productCoupon.elements.coupon.value = activeCoupon;
+    }
     updateCartUI();
 
     const instaLink = el.querySelector('[data-qv-insta]');
@@ -1994,10 +2000,11 @@ export function mountStorefront(PRODUCTS) {
         renderCoSummary();
         throw new Error(expired + ' Review your updated total before placing the order.');
       }
+      const coupon = activeCoupon;
       const { customer, total } = buildReceiptData(items, city);
       const lines = items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
       const orderFingerprint = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
-        new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod, activeCoupon])))), byte => byte.toString(16).padStart(2, '0')).join('');
+        new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod, coupon])))), byte => byte.toString(16).padStart(2, '0')).join('');
       const storageKey = 'nf-order-' + orderFingerprint;
       let key = crypto.randomUUID();
       try {
@@ -2006,7 +2013,7 @@ export function mountStorefront(PRODUCTS) {
       } catch {}
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total, paymentMethod, coupon: activeCoupon }),
+        body: JSON.stringify({ customer, items: lines, key, expectedTotal: total, paymentMethod, coupon }),
         signal: AbortSignal.timeout(15000),
       });
       const result = await response.json();
@@ -2093,9 +2100,33 @@ export function mountStorefront(PRODUCTS) {
     document.body.style.overflow = 'hidden';
   }
 
+  function expireCoupon() {
+    const hadCoupon = Boolean(activeCoupon);
+    setCoupon('');
+    document.querySelectorAll('[data-coupon-form]').forEach(form => form.remove());
+    updateCartUI();
+    if (hadCoupon && document.querySelector('[data-co].open')) {
+      renderCoSummary();
+      document.querySelector('[data-co-submit-error]').textContent =
+        'The 12.12 coupon has expired. Review your updated total before placing the order.';
+    }
+    document.removeEventListener('visibilitychange', checkCouponExpiry);
+  }
+
+  function checkCouponExpiry() {
+    if (Date.now() >= SALE_END) expireCoupon();
+  }
+
   restoreCart();
   setCoupon(activeCoupon);
   updateCartUI();
+  const timeUntilExpiry = SALE_END - Date.now();
+  if (timeUntilExpiry > 0) {
+    window.setTimeout(checkCouponExpiry, timeUntilExpiry);
+    document.addEventListener('visibilitychange', checkCouponExpiry);
+  } else {
+    expireCoupon();
+  }
   if (document.readyState === 'complete') showResumePopup();
   else window.addEventListener('load', showResumePopup, { once: true });
 

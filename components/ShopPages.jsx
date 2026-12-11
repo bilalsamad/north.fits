@@ -1,4 +1,5 @@
 import HomeHero from "./HomeHero";
+import HomeSale from "./HomeSale";
 import ProductGrid from "./ProductGrid";
 import "./signature-cards.css";
 import { productPath } from "../lib/shop";
@@ -35,7 +36,7 @@ function SignatureCards({ products, images }) {
 export function IndexPageContent({ products, signatureImages, homeSlides }) {
   return (
     <main>
-      <HomeHero slides={homeSlides} />
+      <HomeSale initialNow={Date.now()}><HomeHero slides={homeSlides} /></HomeSale>
       <section className="section home-signatures" id="collections">
         <div className={"container"}>
           <div className={"section-head"}>

@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation';
 import { getProduct, getProducts } from '../../../../lib/catalog';
 import { isIndexableSite, seoMetadata, siteOrigin } from '../../../../lib/site';
+import { SALE_END } from '../../../../lib/promotion';
 import { hasDatabase } from '../../../../lib/db';
 import { SITE_NAME, productPath, formatPrice } from '../../../../lib/shop';
 import JsonLd from '../../../../components/JsonLd';
@@ -71,7 +72,7 @@ export default async function ProductPage({ params }) {
             <strong data-coupon-price-result hidden />
           </div>
           {product.inStock === false ? <p className="product-stock-status">Out of stock</p> :
-            <form className="cart-coupon product-coupon" data-coupon-form>
+            Date.now() < SALE_END && <form className="cart-coupon product-coupon" data-coupon-form>
               <label htmlFor="product-coupon-code">Coupon code</label>
               <div className="cart-coupon-field">
                 <input id="product-coupon-code" name="coupon" placeholder="Enter coupon" maxLength={32} autoComplete="off" />
