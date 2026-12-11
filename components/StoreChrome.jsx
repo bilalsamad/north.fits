@@ -167,7 +167,7 @@ export function StoreFooter() {
         </div>
         <ul className={"cart-list"} data-cart-list="" />
         <div className={"cart-foot"}>
-          <form className="cart-coupon" data-cart-coupon>
+          <form className="cart-coupon" data-coupon-form>
             <label htmlFor="cart-coupon-code">Coupon code</label>
             <div className="cart-coupon-field">
               <input id="cart-coupon-code" name="coupon" placeholder="Enter coupon" maxLength={32} autoComplete="off" />

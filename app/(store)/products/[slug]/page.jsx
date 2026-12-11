@@ -66,7 +66,20 @@ export default async function ProductPage({ params }) {
         <section>
           <p className="eyebrow">{product.category}</p>
           <h1>{product.name}</h1>
-          <p className="price">{formatPrice(product.price)}{product.oldPrice && <del>{formatPrice(product.oldPrice)}</del>}</p>
+          <div className="price coupon-price-preview" data-coupon-price={product.inStock === false ? 0 : product.price}>
+            <span data-coupon-base>{formatPrice(product.price)}</span>{product.oldPrice && <del>{formatPrice(product.oldPrice)}</del>}
+            <strong data-coupon-price-result hidden />
+          </div>
+          {product.inStock === false ? <p className="product-stock-status">Out of stock</p> :
+            <form className="cart-coupon product-coupon" data-coupon-form>
+              <label htmlFor="product-coupon-code">Coupon code</label>
+              <div className="cart-coupon-field">
+                <input id="product-coupon-code" name="coupon" placeholder="Enter coupon" maxLength={32} autoComplete="off" />
+                <button className="btn btn-ghost" type="submit">Apply</button>
+                <button className="btn btn-ghost" type="button" data-coupon-remove hidden>Remove</button>
+              </div>
+              <p data-coupon-status role="status"></p>
+            </form>}
           <p className="product-detail-description">{product.desc}</p>
           {product.insta && <a className="product-instagram" href={product.insta} target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>

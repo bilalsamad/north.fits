@@ -25,6 +25,11 @@ export function mountStorefront(PRODUCTS) {
     return '<span class="' + cls.trim() + '"' + style + '>' + escapeHtml(b.label) + '</span>';
   }
 
+  function productBadge(product) {
+    if (product.inStock === false) return '<span class="badge sold-out-badge">Out of stock</span>';
+    return badgeHtml(product.badge) || (product.new ? '<span class="badge new">New</span>' : '');
+  }
+
   /* Gahra colour hai? — tooltip pill ka background dark/light karne ke liye */
   function isDarkColor(hex) {
     const h = String(hex || '').replace('#', '');
@@ -38,7 +43,7 @@ export function mountStorefront(PRODUCTS) {
 
   /* ---------- Product grid ---------- */
   function productCard(p) {
-    const badge = badgeHtml(p.badge) || (p.new ? '<span class="badge new">New</span>' : '');
+    const badge = productBadge(p);
     const old = p.oldPrice ? `<del>${CURRENCY}${p.oldPrice.toLocaleString()}</del>` : '';
     const imgs = (p.images && p.images.length) ? p.images.slice(0, 3) : [];
     const img = imgs.length
@@ -83,37 +88,60 @@ export function mountStorefront(PRODUCTS) {
 
   const CART_KEY = 'nf-cart';
   const COUPON_KEY = 'nf-cart-coupon';
-  const couponForm = cartEl.querySelector('[data-cart-coupon]');
-  const couponInput = couponForm.elements.coupon;
-  const couponStatus = couponForm.querySelector('[data-coupon-status]');
-  const couponRemove = couponForm.querySelector('[data-coupon-remove]');
   let activeCoupon = '';
   try { activeCoupon = normalizeCoupon(sessionStorage.getItem(COUPON_KEY)); } catch {}
   if (couponError(activeCoupon)) activeCoupon = '';
-  couponInput.value = activeCoupon;
 
   function setCoupon(code) {
     activeCoupon = code;
-    couponInput.value = code;
+    document.querySelectorAll('[data-coupon-form]').forEach(form => { form.elements.coupon.value = code; });
     try {
       if (code) sessionStorage.setItem(COUPON_KEY, code);
       else sessionStorage.removeItem(COUPON_KEY);
     } catch {}
   }
 
-  couponForm.addEventListener('submit', event => {
+  function renderCouponForms(message = '') {
+    document.querySelectorAll('[data-coupon-form]').forEach(form => {
+      form.querySelector('[data-coupon-remove]').hidden = !activeCoupon;
+      form.querySelector('[data-coupon-status]').textContent = message ||
+        (activeCoupon ? activeCoupon + ' applied · ' + SALE_RATE + '% off products' : '');
+    });
+    document.querySelectorAll('[data-coupon-price]').forEach(preview => {
+      const price = Number(preview.dataset.couponPrice);
+      const discount = couponDiscount(price, activeCoupon);
+      const result = preview.querySelector('[data-coupon-price-result]');
+      preview.classList.toggle('coupon-active', Boolean(discount));
+      result.hidden = !discount;
+      result.textContent = discount ? formatPrice(price - discount) + ' after coupon' : '';
+    });
+  }
+
+  document.addEventListener('submit', event => {
+    const form = event.target.closest('[data-coupon-form]');
+    if (!form) return;
     event.preventDefault();
-    const code = normalizeCoupon(couponInput.value);
+    const code = normalizeCoupon(form.elements.coupon.value);
     const error = code ? couponError(code) : 'Enter a coupon code.';
     if (!error) setCoupon(code);
     updateCartUI();
-    if (error) couponStatus.textContent = error;
+    if (error) {
+      form.querySelector('[data-coupon-status]').textContent = error;
+      return;
+    }
+    showToast('Coupon applied · 12% off products');
+    const feedback = form.querySelector('[data-coupon-status]');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      feedback.animate([{ opacity: .3, transform: 'translateY(4px) scale(.97)' }, { opacity: 1, transform: 'none' }], 260);
+    }
   });
 
-  couponRemove.addEventListener('click', () => {
+  document.addEventListener('click', event => {
+    const remove = event.target.closest('[data-coupon-remove]');
+    if (!remove) return;
     setCoupon('');
     updateCartUI();
-    couponStatus.textContent = 'Coupon removed.';
+    remove.closest('[data-coupon-form]').querySelector('[data-coupon-status]').textContent = 'Coupon removed.';
   });
 
   function saveCart() {
@@ -141,8 +169,7 @@ export function mountStorefront(PRODUCTS) {
     discountRow.hidden = discountedRow.hidden = !discount;
     discountRow.lastElementChild.textContent = '−' + formatPrice(discount);
     discountedRow.lastElementChild.textContent = formatPrice(total - discount);
-    couponRemove.hidden = !activeCoupon;
-    couponStatus.textContent = expired || (activeCoupon ? activeCoupon + ' applied · ' + SALE_RATE + '% off products' : '');
+    renderCouponForms(expired);
 
     if (cartListEl) {
       if (count === 0) {
@@ -295,10 +322,20 @@ export function mountStorefront(PRODUCTS) {
           <div class="qv-body">
             <p class="product-cat" data-qv-cat></p>
             <h3 id="qv-name" data-qv-name></h3>
-            <div class="qv-price">
+            <div class="qv-price coupon-price-preview" data-coupon-price>
               <span class="price" data-qv-price></span>
               <span class="qv-save" data-qv-save></span>
+              <strong data-coupon-price-result hidden></strong>
             </div>
+            <form class="cart-coupon product-coupon" data-coupon-form hidden>
+              <label for="qv-coupon-code">Coupon code</label>
+              <div class="cart-coupon-field">
+                <input id="qv-coupon-code" name="coupon" placeholder="Enter coupon" maxlength="32" autocomplete="off" />
+                <button class="btn btn-ghost" type="submit">Apply</button>
+                <button class="btn btn-ghost" type="button" data-coupon-remove hidden>Remove</button>
+              </div>
+              <p data-coupon-status role="status"></p>
+            </form>
             <p class="qv-desc" data-qv-desc></p>
             <div class="qv-row">
               <span class="qv-label">Colour</span>
@@ -417,16 +454,21 @@ export function mountStorefront(PRODUCTS) {
     qv.imgIdx = 0;
 
     const el = document.querySelector('[data-qv]');
-    const badge = badgeHtml(p.badge);
+    const badge = productBadge(p);
     el.querySelector('.qv-badge').innerHTML = badge;
     el.querySelector('[data-qv-cat]').textContent = p.category;
     el.querySelector('[data-qv-name]').textContent = p.name;
     el.querySelector('[data-qv-price]').innerHTML =
-      `${CURRENCY}${p.price.toLocaleString()}` + (p.oldPrice ? `<del>${CURRENCY}${p.oldPrice.toLocaleString()}</del>` : '');
+      `<span data-coupon-base>${formatPrice(p.price)}</span>` + (p.oldPrice ? `<del>${formatPrice(p.oldPrice)}</del>` : '');
     el.querySelector('[data-qv-save]').textContent = p.oldPrice
       ? `Save ${CURRENCY}${(p.oldPrice - p.price).toLocaleString()}`
       : '';
     el.querySelector('[data-qv-desc]').textContent = p.desc || '';
+    el.querySelector('[data-coupon-price]').dataset.couponPrice = p.inStock === false ? '0' : p.price;
+    const productCoupon = el.querySelector('[data-coupon-form]');
+    productCoupon.hidden = p.inStock === false;
+    productCoupon.elements.coupon.value = activeCoupon;
+    updateCartUI();
 
     const instaLink = el.querySelector('[data-qv-insta]');
     if (instaLink) {
@@ -827,6 +869,7 @@ export function mountStorefront(PRODUCTS) {
 
   function openCart() {
     ensureAudio();
+    updateCartUI();
     cartEl?.classList.add('open');
     backdropEl?.classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -1151,7 +1194,7 @@ export function mountStorefront(PRODUCTS) {
                   <strong data-co-review-subtotal>Rs. 0</strong>
                 </div>
                 <div class="co-del-row" data-co-discount hidden>
-                  <span>Coupon discount</span><strong></strong>
+                  <span>12.12 · 12% discount</span><strong></strong>
                 </div>
                 <div class="co-del-row">
                   <span>Delivery Charges</span>
@@ -1632,6 +1675,10 @@ export function mountStorefront(PRODUCTS) {
                   </li>`).join('')}
               </ul>
 
+              ${d.discount ? `<div class="receipt-sale-shield">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 4 5v6c0 5 3 8 8 11 5-3 8-6 8-11V5l-8-3Z"/><path d="m8 12 3 3 5-6"/></svg>
+                <strong>12.12 · 12% discount</strong>
+              </div>` : ''}
               <div class="rc-totals">
                 <div class="rc-row"><span>Subtotal</span><b>${formatPrice(d.subtotal)}</b></div>
                 ${d.discount ? `<div class="rc-row"><span>Discount · ${escapeHtml(d.coupon)}</span><b>−${formatPrice(d.discount)}</b></div>` : ''}
@@ -1855,7 +1902,23 @@ export function mountStorefront(PRODUCTS) {
       y += strong ? 28 : 22;
     };
     trow('Subtotal', formatPrice(d.subtotal));
-    if (d.discount) trow('Coupon discount', '−' + formatPrice(d.discount));
+    if (d.discount) {
+      ctx.save();
+      ctx.strokeStyle = GREEN;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(PAD, y - 12);
+      ctx.lineTo(PAD + 12, y - 12);
+      ctx.lineTo(PAD + 12, y - 5);
+      ctx.lineTo(PAD + 6, y + 1);
+      ctx.lineTo(PAD, y - 5);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+      text('12.12 · 12% discount', PAD + 20, y, '700 14px Jost, Arial, sans-serif', GREEN);
+      text('−' + formatPrice(d.discount), W - PAD, y, '500 14px Jost, Arial, sans-serif', GREEN, 'right');
+      y += 22;
+    }
     trow('Delivery Charges', formatPrice(d.delivery));
     y += 2;
     trow('TOTAL', formatPrice(d.total));
@@ -2031,6 +2094,7 @@ export function mountStorefront(PRODUCTS) {
   }
 
   restoreCart();
+  setCoupon(activeCoupon);
   updateCartUI();
   if (document.readyState === 'complete') showResumePopup();
   else window.addEventListener('load', showResumePopup, { once: true });

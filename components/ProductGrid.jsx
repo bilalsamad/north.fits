@@ -10,10 +10,10 @@ export default function ProductGrid({ products, filter }) {
         <div className={`product-visual ${product.visual}${images.length ? ' has-image' : ''}`}>
           {images.length > 0 && <img className="product-img" src={images[0]} alt={product.name} loading="lazy"
             data-srcs={images.map(encodeURIComponent).join('|')} />}
-          {product.badge ? <span className={'badge ' + (product.badge.type || '')}
+          {product.inStock === false ? <span className="badge sold-out-badge">Out of stock</span>
+            : product.badge ? <span className={'badge ' + (product.badge.type || '')}
             style={{ background: product.badge.bg, color: product.badge.color }}>{product.badge.label}</span>
             : product.new && <span className="badge new">New</span>}
-          {product.inStock === false && <span className="product-stock-label">Out of stock</span>}
           <span className="product-name">{product.name}</span>
         </div>
         <div className="product-info">
