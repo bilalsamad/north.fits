@@ -320,6 +320,7 @@ export function mountStorefront(PRODUCTS) {
           <div class="qv-stage" data-qv-stage>
             <div class="qv-imgs" data-qv-imgs></div>
             <div class="qv-dots" data-qv-dots></div>
+            <button type="button" class="photo-expand" data-qv-expand aria-label="Open full-size product image" aria-haspopup="dialog" hidden></button>
           </div>
         </div>
         <div class="qv-info">
@@ -425,7 +426,7 @@ export function mountStorefront(PRODUCTS) {
       .map((g, i) => `<button class="qv-dot${i === 0 ? ' active' : ''}" data-qv-dot="${i}" aria-label="Image ${i + 1}"></button>`)
       .join('');
     dotsEl.style.display = imgs.length < 2 ? 'none' : '';
-    qv.imgIdx = 0;
+    el.querySelector('[data-qv-expand]').hidden = !imgs.some(image => image.src);
     setQvImage(0);
   }
 
@@ -757,18 +758,22 @@ export function mountStorefront(PRODUCTS) {
     stage.addEventListener('pointercancel', endPan);
   }
 
-  function openZoom(srcs, idx) {
+  function openZoom(srcs, idx, opener = document.activeElement) {
     buildZoomBox();
     if (!zb.el || !srcs || !srcs.length) return;
     zb.srcs = srcs;
     zb.setImage(idx || 0);
+    zb.opener = opener;
     zb.el.classList.add('open');
     document.body.style.overflow = 'hidden';
+    zb.el.querySelector('[data-zb-close]').focus();
   }
 
   function closeZoom() {
-    if (!zb.el) return;
+    if (!zb.el?.classList.contains('open')) return;
     zb.el.classList.remove('open');
+    zb.opener?.focus();
+    zb.opener = null;
     if (!document.querySelector('.qv.open')) {
       document.body.style.overflow = '';
     }
@@ -776,13 +781,23 @@ export function mountStorefront(PRODUCTS) {
 
   /* Quick view ki photo par click → fullscreen lightbox */
   document.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-gallery-expand]');
+    if (trigger) {
+      const gallery = trigger.closest('[data-image-gallery]');
+      const thumbnails = [...gallery.querySelectorAll('[data-gallery-thumbnail]')];
+      const sources = thumbnails.length ? thumbnails : [gallery.querySelector('[data-gallery-main]')];
+      openZoom(sources.map(image => image.getAttribute('src')), Number(trigger.dataset.galleryExpand), trigger);
+      return;
+    }
+
+    const expand = e.target.closest('[data-qv-expand]');
     const photo = e.target.closest('.qv-img.active .qv-photo');
-    if (photo && qv.index !== null) {
-      if (qvSwipeGuard) { qvSwipeGuard = false; return; } // swipe tha, tap nahi
+    if ((expand || photo) && qv.index !== null) {
+      if (photo && qvSwipeGuard) { qvSwipeGuard = false; return; } // swipe tha, tap nahi
       const p = PRODUCTS[qv.index];
       if (!p) return;
       const srcs = galleryVisuals(p).map((g) => g.src).filter(Boolean);
-      if (srcs.length) openZoom(srcs, qv.imgIdx);
+      if (srcs.length) openZoom(srcs, qv.imgIdx, expand || document.querySelector('[data-qv-expand]'));
     }
   });
 
@@ -891,6 +906,10 @@ export function mountStorefront(PRODUCTS) {
   document.querySelector('[data-cart-close]')?.addEventListener('click', closeCart);
   backdropEl?.addEventListener('click', closeCart);
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && zb.el?.classList.contains('open')) {
+      closeZoom();
+      return;
+    }
     if (e.key === 'Escape') { search?.close(); closeQuickView(); closeZoom(); closeCart(); closeCheckout(); if (document.querySelector('[data-rc]')?.classList.contains('open')) closeReceiptGoHome(); }
   });
 

@@ -81,11 +81,6 @@ export default async function ProductPage({ params }) {
               </div>
               <p data-coupon-status role="status"></p>
             </form>}
-          <p className="product-detail-description">{product.desc}</p>
-          {product.insta && <a className="product-instagram" href={product.insta} target="_blank" rel="noreferrer">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
-            View on Instagram
-          </a>}
           <form className="product-detail-options" data-product-order={product.slug}>
             <fieldset className="product-choices">
               <legend>Size</legend>
@@ -103,10 +98,12 @@ export default async function ProductPage({ params }) {
             <button type="submit" className="btn btn-solid" disabled={product.inStock === false}>
               {product.inStock === false ? 'Out of stock' : 'Add to cart'}
             </button>
-            <button type="button" className="btn btn-ghost" data-product="" data-index={products.findIndex(item => item.slug === product.slug)}>
-              Quick view and zoom
-            </button>
           </form>
+          <p className="product-detail-description">{product.desc}</p>
+          {product.insta && <a className="product-instagram" href={product.insta} target="_blank" rel="noreferrer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
+            View on Instagram
+          </a>}
         </section>
       </div>
       {structuredData && <JsonLd data={{ '@context': 'https://schema.org', '@graph': structuredData }} />}
