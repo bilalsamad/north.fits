@@ -140,8 +140,8 @@ export function BottomsPageContent({ products }) {
         <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Tailored Bottoms"}</p>
-          <h1>{"Premium Bottoms"}</h1>
-          <p className={"lead"}>{"Structured cuts, relaxed fits and precision tailoring — bottoms engineered to sit sharp and move easy."}</p>
+          <h1>{"Men’s Trousers & Bottoms"}</h1>
+          <p className={"lead"}>{"Shop men’s baggy, straight-leg and relaxed-fit trousers, delivered across Pakistan."}</p>
         </div>
       </section>
       <section className={"section"}>
@@ -178,8 +178,8 @@ export function TopsPageContent({ products }) {
         <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"Complete Looks"}</p>
-          <h1>{"Trendy Signature Tops"}</h1>
-          <p className={"lead"}>{"Coordinated sets engineered to turn heads — wear it off the rack, own the room."}</p>
+          <h1>{"Men’s Hoodies & Tops"}</h1>
+          <p className={"lead"}>{"Explore signature hoodies and everyday tops in the North Fits collection."}</p>
         </div>
       </section>
       <section className={"section"}>
@@ -216,8 +216,8 @@ export function CollectionsPageContent({ products, signatureImages }) {
         <span className={"page-hero-mark"} aria-hidden="true">{"North Fits"}</span>
         <div className={"container"}>
           <p className={"eyebrow"}>{"The Full Edit"}</p>
-          <h1>{"All Collections"}</h1>
-          <p className={"lead"}>{"Every trouser, every outfit, every limited drop — the complete North Fits wardrobe in one place."}</p>
+          <h1>{"Men’s Outfits & Collections"}</h1>
+          <p className={"lead"}>{"Build your everyday outfit with signature hoodies, tops and trousers from North Fits."}</p>
         </div>
       </section>
       <section className={"section section-tint"} id={"collections"}>
