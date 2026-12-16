@@ -24,11 +24,12 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
   const [editorVersion, setEditorVersion] = useState(0);
   const [colorImages, setColorImages] = useState({});
   const [colorBackImages, setColorBackImages] = useState({});
+  const [visibilityUpdates, setVisibilityUpdates] = useState({});
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState({ name: '', price: '', badgeText: '' });
   const editorHeading = useRef(null);
   const archived = products.filter(item => item.archivedAt);
-  const visibleProducts = products.filter(item => !item.archivedAt &&
+  const visibleProducts = products.map(item => visibilityUpdates[item.slug] || item).filter(item => !item.archivedAt &&
     (item.name + ' ' + item.category).toLowerCase().includes(search.trim().toLowerCase()));
 
   const choose = selected => {
@@ -104,12 +105,28 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
             category: data.get('category'), price: Number(data.get('price')),
             oldPrice: data.get('oldPrice') ? Number(data.get('oldPrice')) : null, desc: data.get('desc'),
             insta: data.get('insta'), sizes: String(data.get('sizes')).split(',').map(v => v.trim()).filter(Boolean),
-            colors, images, colorImages, colorBackImages, customizable: data.has('customizable'), badgeText: data.get('badgeText'), locations: selectedLocations, active: data.has('active'), new: data.has('new'),
+            colors, images, colorImages, colorBackImages, customizable: data.has('customizable'), badgeText: data.get('badgeText'), locations: selectedLocations, active: product.slug ? product.active : data.has('active'), new: data.has('new'),
           });
           window.location.reload();
         });
       }}>
         <h2 ref={editorHeading} tabIndex={-1}>{product.slug ? 'Edit product' : 'Add product'}</h2>
+        {product.slug && <fieldset>
+          <legend>Website visibility</legend>
+          <p role="status">{product.active ? 'Visible on website' : 'Hidden from website'}</p>
+          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => {
+            const active = !product.active;
+            run(active ? 'Showing product…' : 'Hiding product…', async () => {
+              const { inventoryVersion } = await adminPost('products', {
+                originalSlug: product.slug, inventoryVersion: product.inventoryVersion, action: active ? 'show' : 'hide',
+              });
+              const updated = { ...product, active, inventoryVersion };
+              setProduct(updated);
+              setVisibilityUpdates(previous => ({ ...previous, [product.slug]: updated }));
+              setNotice(active ? 'Product is visible on the website.' : 'Product is hidden from the website.');
+            });
+          }}>{product.active ? 'Hide from website' : 'Show on website'}</button>
+        </fieldset>}
         <div className="admin-product-preview" aria-label="Product preview">
           <div className="admin-product-photo">{images[0] && <img src={images[0]} alt="Product cover preview" />}</div>
           <div><small>Store preview</small><strong>{preview.name || 'Product name'}</strong>
@@ -140,7 +157,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
         <fieldset>
           <legend>Storefront status</legend>
           <label><input type="checkbox" name="customizable" defaultChecked={product.customizable} /> Allow custom back print (Rs. 250)</label>
-          <label><input type="checkbox" name="active" defaultChecked={product.active} /> Visible</label>
+          {!product.slug && <label><input type="checkbox" name="active" defaultChecked={product.active} /> Show on website</label>}
           <label><input type="checkbox" name="new" defaultChecked={product.new} /> Mark as new</label>
         </fieldset>
         <label>Badge text (optional)

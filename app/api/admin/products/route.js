@@ -10,7 +10,7 @@ export async function POST(request) {
   if (!input) return jsonError('Check the product data.', 400);
   const { originalSlug, inventoryVersion, action } = input;
   if (originalSlug && !validSlug(originalSlug)) return jsonError('Invalid product slug.', 400);
-  if (action && !['archive', 'restore'].includes(action)) return jsonError('Invalid product action.', 400);
+  if (action && !['archive', 'restore', 'show', 'hide'].includes(action)) return jsonError('Invalid product action.', 400);
   if (action && !originalSlug) return jsonError('Choose a product first.', 400);
   if (originalSlug && (!Number.isSafeInteger(inventoryVersion) || inventoryVersion < 0)) {
     return jsonError('Reload the product before saving.', 400);
@@ -44,7 +44,8 @@ export async function POST(request) {
       archivedAt: action === 'restore' ? { $type: 'date' } : null,
     };
     const changes = action === 'archive' ? { archivedAt: new Date(), active: false }
-      : action === 'restore' ? { archivedAt: null, active: false } : product;
+      : action === 'restore' ? { archivedAt: null, active: false }
+      : action ? { active: action === 'show' } : product;
     const result = await products.updateOne(filter, { $set: changes, $inc: { inventoryVersion: 1 } });
     if (!result.matchedCount) return jsonError('Product or stock changed. Reload it and try again.', 409);
     return Response.json({ ok: true, slug: originalSlug, inventoryVersion: inventoryVersion + 1 });
