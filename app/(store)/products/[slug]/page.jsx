@@ -6,6 +6,7 @@ import { hasDatabase } from '../../../../lib/db';
 import { SITE_NAME, productPath, formatPrice } from '../../../../lib/shop';
 import JsonLd from '../../../../components/JsonLd';
 import Store from '../../../../components/Store';
+import { REFERENCE_ACCEPT, PRINT_FEE } from '../../../../lib/customization';
 import ProductImages from '../../../../components/ProductImages';
 
 export const dynamic = 'force-dynamic';
@@ -67,6 +68,7 @@ export default async function ProductPage({ params }) {
         <section>
           <p className="eyebrow">{product.category}</p>
           <h1>{product.name}</h1>
+          {product.customizable && <p className="product-stock-status">Customization available</p>}
           <div className="price coupon-price-preview" data-coupon-price={product.inStock === false ? 0 : product.price}>
             <span data-coupon-base>{formatPrice(product.price)}</span>{product.oldPrice && <del>{formatPrice(product.oldPrice)}</del>}
             <strong data-coupon-price-result hidden />
@@ -95,6 +97,11 @@ export default async function ProductPage({ params }) {
                 <span><i style={{ backgroundColor: color.hex }} aria-hidden="true" />{color.name}</span>
               </label>)}</div>
             </fieldset>}
+            {product.customizable && <label className="co-field">
+              Add reference picture for print (optional)
+              <input name="printReference" type="file" accept={REFERENCE_ACCEPT} disabled={product.inStock === false} />
+              <small>Customization charges are extra: Rs. {PRINT_FEE} per hoodie. JPEG, PNG or WebP, up to 1 MB.</small>
+            </label>}
             <button type="submit" className="btn btn-solid" disabled={product.inStock === false}>
               {product.inStock === false ? 'Out of stock' : 'Add to cart'}
             </button>
@@ -102,7 +109,7 @@ export default async function ProductPage({ params }) {
           <p className="product-detail-description">{product.desc}</p>
           {product.insta && <a className="product-instagram" href={product.insta} target="_blank" rel="noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
-            View on Instagram
+            {product.customizable ? "View Detailing" : "View on Instagram"}
           </a>}
         </section>
       </div>

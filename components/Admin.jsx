@@ -13,7 +13,7 @@ const locations = [
   ['collections', 'Collections'],
 ];
 const blank = { slug: '', name: '', category: 'Outfit', desc: '', price: '', oldPrice: '', sizes: [],
-  colors: [], images: [], colorImages: {}, locations: ['collections'], insta: '', active: true, new: false, quantity: '', inventoryVersion: 0 };
+  colors: [], images: [], colorImages: {}, colorBackImages: {}, locations: ['collections'], insta: '', active: true, new: false, quantity: '', inventoryVersion: 0 };
 
 export default function Admin({ products, signatureImages, homeSlides, lowStock }) {
   const [product, setProduct] = useState(blank);
@@ -23,6 +23,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
   const busy = Boolean(pending);
   const [editorVersion, setEditorVersion] = useState(0);
   const [colorImages, setColorImages] = useState({});
+  const [colorBackImages, setColorBackImages] = useState({});
   const [search, setSearch] = useState('');
   const [preview, setPreview] = useState({ name: '', price: '', badgeText: '' });
   const editorHeading = useRef(null);
@@ -35,6 +36,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
     setImages(selected.images);
     setPreview({ name: selected.name, price: selected.price, badgeText: selected.badge?.label ?? '' });
     setColorImages(selected.colorImages || {});
+    setColorBackImages(selected.colorBackImages || {});
     setEditorVersion(v => v + 1);
     setNotice('');
     requestAnimationFrame(() => editorHeading.current?.focus());
@@ -102,7 +104,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
             category: data.get('category'), price: Number(data.get('price')),
             oldPrice: data.get('oldPrice') ? Number(data.get('oldPrice')) : null, desc: data.get('desc'),
             insta: data.get('insta'), sizes: String(data.get('sizes')).split(',').map(v => v.trim()).filter(Boolean),
-            colors, images, colorImages, badgeText: data.get('badgeText'), locations: selectedLocations, active: data.has('active'), new: data.has('new'),
+            colors, images, colorImages, colorBackImages, customizable: data.has('customizable'), badgeText: data.get('badgeText'), locations: selectedLocations, active: data.has('active'), new: data.has('new'),
           });
           window.location.reload();
         });
@@ -129,7 +131,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
         <label>Colours (one per line: name | #RRGGBB)
           <textarea name="colors" defaultValue={product.colors.map(color => color.name + ' | ' + color.hex).join('\n')} />
         </label>
-        <label>Instagram details link (optional) <input name="insta" type="url" defaultValue={product.insta} /></label>
+        <label>View Detailing link (Instagram, optional) <input name="insta" type="url" defaultValue={product.insta} /></label>
         <fieldset>
           <legend>Show in</legend>
           {locations.map(([location, label]) => <label key={location}><input type="checkbox" name="locations" value={location}
@@ -137,6 +139,7 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
         </fieldset>
         <fieldset>
           <legend>Storefront status</legend>
+          <label><input type="checkbox" name="customizable" defaultChecked={product.customizable} /> Allow custom back print (Rs. 250)</label>
           <label><input type="checkbox" name="active" defaultChecked={product.active} /> Visible</label>
           <label><input type="checkbox" name="new" defaultChecked={product.new} /> Mark as new</label>
         </fieldset>
@@ -172,6 +175,10 @@ export default function Admin({ products, signatureImages, homeSlides, lowStock 
               onChange={event => setColorImages({ ...colorImages, [color.name]: event.target.value })}>
               <option value="">Use gallery default</option>
               {images.map((url, index) => <option value={url} key={url}>Image {index + 1}</option>)}
+            </select><select aria-label={color.name + " back photo"} value={images.includes(colorBackImages[color.name]) ? colorBackImages[color.name] : ''}
+              onChange={event => setColorBackImages({ ...colorBackImages, [color.name]: event.target.value })}>
+              <option value="">Use gallery default</option>
+              {images.map((url, index) => <option value={url} key={url}>Back image {index + 1}</option>)}
             </select>
           </label>)}
         </fieldset>

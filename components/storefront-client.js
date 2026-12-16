@@ -1,3 +1,4 @@
+import { PRINT_FEE, MAX_REFERENCE_BYTES, MAX_ORDER_REFERENCE_LENGTH, REFERENCE_ACCEPT, isPrintReference, customizationTotal } from '../lib/customization';
 import { couponDiscount, couponError, normalizeCoupon, SALE_END, SALE_RATE } from '../lib/promotion';
 import { NF_PAKISTAN_CITIES } from '../lib/pakistan-cities';
 import { deliveryPrice, formatPrice, isCheckoutEmail, productPath, CASH_ON_DELIVERY, ONLINE_TRANSFER, isKarachi, paymentAllowed, paymentLabel } from '../lib/shop';
@@ -164,6 +165,10 @@ export function mountStorefront(PRODUCTS) {
          jab kuch add ho. */
       cartCountEl.classList.toggle('is-empty', count === 0);
     }
+    const printCharges = customizationTotal([...cartItems.values()]);
+    const printRow = cartEl.querySelector('[data-cart-customization]');
+    printRow.hidden = !printCharges;
+    printRow.lastElementChild.textContent = formatPrice(printCharges);
     if (cartTotalEl) cartTotalEl.textContent = formatPrice(total);
     const expired = couponError(activeCoupon);
     if (expired) setCoupon('');
@@ -195,6 +200,7 @@ export function mountStorefront(PRODUCTS) {
             <div class="cart-item-info">
               <h4>${escapeHtml(item.name)}</h4>
               <p>${escapeHtml(item.category)}${detail ? ' · ' + detail : ''} &times; ${item.qty}</p>
+              ${referencePreview(item)}
             </div>
             <span class="cart-item-price">${formatPrice(item.price * item.qty)}</span>
             <button class="remove-btn" aria-label="Remove ${escapeHtml(item.name)}" data-remove="${escapeHtml(key)}">&times;</button>
@@ -204,6 +210,30 @@ export function mountStorefront(PRODUCTS) {
     }
   }
 
+  function referencePreview(item) {
+    return isPrintReference(item.printReference)
+      ? `<p>Custom back print · ${formatPrice(item.customizationFee * item.qty)}</p>
+        <img src="${escapeHtml(item.printReference)}" alt="Back print reference" style="width:64px;height:64px;object-fit:contain" />`
+      : '';
+  }
+
+  async function readReference(file) {
+    if (!file?.size) return null;
+    if (file.size > MAX_REFERENCE_BYTES || !REFERENCE_ACCEPT.split(',').includes(file.type)) {
+      throw new Error('Choose a JPEG, PNG or WebP reference image up to 1 MB.');
+    }
+    const used = [...cartItems.values()].reduce((sum, item) => sum + (item.printReference?.length || 0), 0);
+    const data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('Could not read the reference image.'));
+      reader.readAsDataURL(file);
+    });
+    if (!isPrintReference(data)) throw new Error('Choose a valid reference image.');
+    if (used + data.length > MAX_ORDER_REFERENCE_LENGTH) throw new Error('The print references are too large for one order.');
+    return data;
+  }
+
   function addToCart(index, opts = {}) {
     ensureAudio();
     const p = PRODUCTS[index];
@@ -211,12 +241,13 @@ export function mountStorefront(PRODUCTS) {
       showToast('This product is out of stock.', 'error');
       return;
     }
-    const key = JSON.stringify([p.slug, opts.size, opts.colorName]);
+    const printReference = opts.printReference || null;
+    const key = printReference ? crypto.randomUUID() : JSON.stringify([p.slug, opts.size, opts.colorName]);
     const existing = cartItems.get(key);
     if (existing) {
       existing.qty = Math.min(existing.qty + 1, 50);
     } else {
-      cartItems.set(key, { ...p, index, size: opts.size || null, colorName: opts.colorName || null, colorHex: opts.colorHex || null, qty: 1 });
+      cartItems.set(key, { ...p, index, size: opts.size || null, colorName: opts.colorName || null, colorHex: opts.colorHex || null, printReference, customizationFee: printReference ? PRINT_FEE : 0, qty: 1 });
     }
     updateCartUI();
     saveCart();
@@ -351,9 +382,15 @@ export function mountStorefront(PRODUCTS) {
               <div class="qv-sizes" data-qv-sizes></div>
               <p class="qv-note" data-qv-note></p>
             </div>
+            <label class="co-field" data-qv-print hidden>
+              <strong>Customization available</strong>
+              Add reference picture for print (optional)
+              <input type="file" accept="${REFERENCE_ACCEPT}" />
+              <small>Customization charges are extra: Rs. ${PRINT_FEE} per hoodie. JPEG, PNG or WebP, up to 1 MB.</small>
+            </label>
             <a class="qv-insta" data-qv-insta href="#" target="_blank" rel="noopener noreferrer">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1"/></svg>
-              View on Instagram
+              <span data-qv-link-label>View on Instagram</span>
             </a>
           </div>
           <button class="btn btn-solid qv-add" data-qv-add>Add to Cart</button>
@@ -399,7 +436,7 @@ export function mountStorefront(PRODUCTS) {
     const sel = (p.colors && p.colors[qv.colorIdx]) || null;
     const cmap = p.colorImages || {};
     const special = sel ? (cmap[sel.name] || cmap[sel.hex] || null) : null;
-    if (special) return [{ visual: 'visual-img', variant: '', src: special }];
+    if (special) return [special, p.colorBackImages?.[sel.name]].filter(Boolean).map(src => ({ visual: 'visual-img', variant: '', src }));
     if (p.images && p.images.length) {
       return p.images.slice(0, 3).map((src) => ({ visual: 'visual-img', variant: '', src }));
     }
@@ -477,6 +514,10 @@ export function mountStorefront(PRODUCTS) {
     }
     updateCartUI();
 
+    const print = el.querySelector('[data-qv-print]');
+    print.hidden = !p.customizable;
+    print.querySelector('input').value = '';
+    el.querySelector('[data-qv-link-label]').textContent = p.customizable ? 'View Detailing' : 'View on Instagram';
     const instaLink = el.querySelector('[data-qv-insta]');
     if (instaLink) {
       const url = (p.insta || '').trim();
@@ -522,7 +563,7 @@ export function mountStorefront(PRODUCTS) {
     document.body.style.overflow = '';
   }
 
-  document.addEventListener('click', (e) => {
+  document.addEventListener('click', async (e) => {
     const qvDot = e.target.closest('[data-qv-dot]');
     if (qvDot) { setQvImage(Number(qvDot.dataset.qvDot)); return; }
 
@@ -565,7 +606,15 @@ export function mountStorefront(PRODUCTS) {
       const cmap = p.colorImages || {};
       const colorImg = selColor ? (cmap[selColor.name] || cmap[selColor.hex] || '') : '';
       const flyImg = colorImg || (p.images && p.images[0]) || '';
-      addToCart(qv.index, { size: qv.size, colorName: selColor ? selColor.name : null, colorHex: selColor ? selColor.hex : null });
+      const { index, size } = qv;
+      try {
+        const printReference = p.customizable ? await readReference(document.querySelector('[data-qv-print] input').files[0]) : null;
+        if (qv.index !== index) return;
+        addToCart(index, { size, colorName: selColor?.name ?? null, colorHex: selColor?.hex, printReference });
+      } catch (error) {
+        showToast(error.message, 'error');
+        return;
+      }
       /* Product add → cart drawer NA kholo. Sirf photo cart tak udi aur
          cart icon par number + animation. Drawer cart icon se khulega. */
       flyToCart(qvAdd, flyImg);
@@ -1149,6 +1198,7 @@ export function mountStorefront(PRODUCTS) {
               <h4 class="co-slide-title">Item Summary</h4>
               <ul class="co-items" data-co-items></ul>
               <div class="co-total-row"><span>Subtotal</span><strong data-co-subtotal>Rs. 0</strong></div>
+              <div class="co-total-row" data-co-customization hidden><span>Customization charges</span><strong></strong></div>
             </section>
 
             <section class="co-slide" data-co-slide="1">
@@ -1218,6 +1268,7 @@ export function mountStorefront(PRODUCTS) {
                   <span>Subtotal</span>
                   <strong data-co-review-subtotal>Rs. 0</strong>
                 </div>
+                <div class="co-del-row" data-co-customization hidden><span>Customization charges</span><strong></strong></div>
                 <div class="co-del-row" data-co-discount hidden>
                   <span>12.12 · 12% discount</span><strong></strong>
                 </div>
@@ -1419,6 +1470,7 @@ export function mountStorefront(PRODUCTS) {
         <div class="co-item-info">
           <h4>${escapeHtml(item.name)}</h4>
           <p>${escapeHtml(item.category)}${detail ? ' · ' + detail : ''} &times; ${item.qty}</p>
+              ${referencePreview(item)}
         </div>
         <span class="co-item-price">${formatPrice(item.price * item.qty)}</span>
       </li>`;
@@ -1428,12 +1480,13 @@ export function mountStorefront(PRODUCTS) {
     const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
     const delivery = city ? deliveryPrice(city) : null;
     const discount = couponDiscount(subtotal, activeCoupon);
-    return { subtotal, delivery, discount, total: delivery === null ? null : subtotal - discount + delivery };
+    const printCharges = customizationTotal(items);
+    return { subtotal, delivery, discount, printCharges, total: delivery === null ? null : subtotal - discount + delivery + printCharges };
   }
 
   function renderCoSummary() {
     const city = getDeliveryCity();
-    const { subtotal, delivery, discount, total } = calculateOrderTotals([...cartItems.values()], city);
+    const { subtotal, delivery, discount, total, printCharges } = calculateOrderTotals([...cartItems.values()], city);
     const payment = document.querySelector('[data-co-payment]');
     const cod = payment.querySelector('[value="' + CASH_ON_DELIVERY + '"]');
     const transfer = payment.querySelector('[value="' + ONLINE_TRANSFER + '"]');
@@ -1450,6 +1503,10 @@ export function mountStorefront(PRODUCTS) {
       : transfer.checked ? 'Transfer instructions are available by replying to your order confirmation email.' : '';
     document.querySelector('[data-co-subtotal]').textContent = formatPrice(subtotal);
     document.querySelector('[data-co-review-subtotal]').textContent = formatPrice(subtotal);
+    for (const printRow of document.querySelectorAll('[data-co-customization]')) {
+      printRow.hidden = !printCharges;
+      printRow.lastElementChild.textContent = formatPrice(printCharges);
+    }
     const promoRow = document.querySelector('[data-co-discount]');
     promoRow.hidden = !discount;
     promoRow.lastElementChild.textContent = '−' + formatPrice(discount);
@@ -1706,6 +1763,7 @@ export function mountStorefront(PRODUCTS) {
               </div>` : ''}
               <div class="rc-totals">
                 <div class="rc-row"><span>Subtotal</span><b>${formatPrice(d.subtotal)}</b></div>
+                ${d.printCharges ? `<div class="rc-row"><span>Customization charges</span><b>${formatPrice(d.printCharges)}</b></div>` : ""}
                 ${d.discount ? `<div class="rc-row"><span>Discount · ${escapeHtml(d.coupon)}</span><b>−${formatPrice(d.discount)}</b></div>` : ''}
                 <div class="rc-row"><span>Delivery Charges</span><b>${formatPrice(d.delivery)}</b></div>
                 <div class="rc-row rc-total"><span>Total</span><b>${formatPrice(d.total)}</b></div>
@@ -1927,6 +1985,7 @@ export function mountStorefront(PRODUCTS) {
       y += strong ? 28 : 22;
     };
     trow('Subtotal', formatPrice(d.subtotal));
+    if (d.printCharges) trow('Customization charges', formatPrice(d.printCharges));
     if (d.discount) {
       ctx.save();
       ctx.strokeStyle = GREEN;
@@ -2021,7 +2080,7 @@ export function mountStorefront(PRODUCTS) {
       }
       const coupon = activeCoupon;
       const { customer, total } = buildReceiptData(items, city);
-      const lines = items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
+      const lines = items.map(({ slug, size, colorName, qty, printReference }) => ({ slug, size, colorName, qty, ...(printReference && { printReference }) }));
       const orderFingerprint = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',
         new TextEncoder().encode(JSON.stringify([customer, lines, paymentMethod, coupon])))), byte => byte.toString(16).padStart(2, '0')).join('');
       const storageKey = 'nf-order-' + orderFingerprint;
@@ -2071,8 +2130,9 @@ export function mountStorefront(PRODUCTS) {
       const color = product.colors.find(c => c.name === item.colorName);
       if (product.colors.length && !color) continue;
       const colorName = color?.name ?? null;
-      const key = JSON.stringify([product.slug, item.size, colorName]);
-      cartItems.set(key, { ...product, size: item.size, colorName, colorHex: color?.hex, qty: Math.min(item.qty, 50) });
+      const printReference = product.customizable && isPrintReference(item.printReference) ? item.printReference : null;
+      const key = printReference ? crypto.randomUUID() : JSON.stringify([product.slug, item.size, colorName]);
+      cartItems.set(key, { ...product, size: item.size, colorName, colorHex: color?.hex, printReference, customizationFee: printReference ? PRINT_FEE : 0, qty: Math.min(item.qty, 50) });
     }
   }
 
@@ -2153,7 +2213,7 @@ export function mountStorefront(PRODUCTS) {
     btn.addEventListener('click', openCheckout);
   });
 
-  document.querySelector('[data-product-order]')?.addEventListener('submit', event => {
+  document.querySelector('[data-product-order]')?.addEventListener('submit', async event => {
     event.preventDefault();
     const form = event.currentTarget;
     const productIndex = PRODUCTS.findIndex(product => product.slug === form.dataset.productOrder);
@@ -2161,7 +2221,13 @@ export function mountStorefront(PRODUCTS) {
     const product = PRODUCTS[productIndex];
     const input = new FormData(form);
     const color = product.colors.find(option => option.name === input.get('color'));
-    addToCart(productIndex, { size: input.get('size'), colorName: color?.name ?? null, colorHex: color?.hex });
+    try {
+      const printReference = product.customizable ? await readReference(input.get('printReference')) : null;
+      addToCart(productIndex, { size: input.get('size'), colorName: color?.name ?? null, colorHex: color?.hex, printReference });
+    } catch (error) {
+      showToast(error.message, 'error');
+      return;
+    }
     openCart();
   });
 }

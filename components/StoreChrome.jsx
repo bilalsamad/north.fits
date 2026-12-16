@@ -182,6 +182,7 @@ export function StoreFooter() {
             <span>{"Subtotal"}</span>
             <strong data-cart-total="">{"Rs. 0"}</strong>
           </div>
+          <div className="cart-total" data-cart-customization hidden><span>Customization charges</span><strong></strong></div>
           <div className="cart-total cart-discount" data-cart-discount hidden><span>Coupon discount</span><strong></strong></div>
           <div className="cart-total" data-cart-discounted hidden><span>Subtotal after discount</span><strong></strong></div>
           <button className={"btn btn-solid btn-block"} data-checkout="">{"Checkout"}</button>

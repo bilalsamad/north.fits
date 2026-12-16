@@ -4333,3 +4333,5 @@ body {
   .admin-receipt-actions { display: none; }
   .admin-receipt-page { color: #111; background: #fff; }
 }
+
+[data-qv-print][hidden], [data-cart-customization][hidden], [data-co-customization][hidden] { display: none; }

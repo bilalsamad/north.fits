@@ -1,3 +1,4 @@
+import { PRINT_FEE, MAX_REFERENCE_BYTES, MAX_ORDER_REFERENCE_LENGTH, isPrintReference, customizationTotal } from '../../../lib/customization';
 import { couponDiscount, couponError, normalizeCoupon } from '../../../lib/promotion';
 import { createHash } from 'node:crypto';
 import { after } from 'next/server';
@@ -29,6 +30,16 @@ function getCustomer(input) {
   };
 }
 
+function validReferenceImage(reference) {
+  if (!isPrintReference(reference)) return false;
+  const [header, encoded] = reference.split(',');
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length > MAX_REFERENCE_BYTES || bytes.toString('base64') !== encoded) return false;
+  if (header === 'data:image/jpeg;base64') return bytes.subarray(0, 3).toString('hex') === 'ffd8ff';
+  if (header === 'data:image/png;base64') return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+  return bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP';
+}
+
 function orderItems(lines, products) {
   return lines.map(line => {
     const product = products.find(product => product.slug === line.slug);
@@ -37,7 +48,8 @@ function orderItems(lines, products) {
     }
     const colour = product.colors.find(color => color.name === line.colorName);
     if ((product.colors.length || line.colorName) && !colour) throw new Error('An item colour is unavailable.');
-    return { slug: product.slug, name: product.name, category: product.category, size: line.size,
+    if (line.printReference && !product.customizable) throw new Error('Customization is unavailable for this item.');
+    return { ...(line.printReference && { customizationFee: PRINT_FEE }), slug: product.slug, name: product.name, category: product.category, size: line.size,
       colorName: colour?.name ?? null, price: product.price, qty: line.qty };
   });
 }
@@ -57,6 +69,17 @@ export async function POST(request) {
     return jsonError('Check the items in your cart.', 400);
   }
 
+  let referenceLength = 0;
+  const printReferences = {};
+  for (const [index, line] of input.items.entries()) {
+    const reference = line.printReference;
+    if (reference == null) continue;
+    if (typeof reference !== 'string' || (referenceLength += reference.length) > MAX_ORDER_REFERENCE_LENGTH || !validReferenceImage(reference)) {
+      return jsonError('Check your print references. Use JPEG, PNG or WebP up to 1 MB each.', 400);
+    }
+    printReferences[index] = reference;
+  }
+
   let customer;
   try { customer = getCustomer(input.customer); } catch (error) { return jsonError(error.message, 400); }
   const { paymentMethod } = input;
@@ -70,7 +93,7 @@ export async function POST(request) {
       : 'For delivery outside Karachi, full advance payment by Online Transfer is required.', 400);
   }
   const id = input.key.toLowerCase();
-  const lines = input.items.map(({ slug, size, colorName, qty }) => ({ slug, size, colorName, qty }));
+  const lines = input.items.map(({ slug, size, colorName, qty, printReference }) => ({ slug, size, colorName, qty, ...(printReference && { printReference }) }));
   const requestHash = createHash('sha256').update(JSON.stringify(coupon ? [lines, customer, paymentMethod, coupon] : [lines, customer, paymentMethod])).digest('hex');
   const quantities = new Map();
   for (const line of lines) quantities.set(line.slug, (quantities.get(line.slug) ?? 0) + line.qty);
@@ -100,7 +123,8 @@ export async function POST(request) {
       const promotionError = couponError(coupon, createdAt.getTime());
       if (promotionError) throw new OrderConflict(promotionError);
       const discount = couponDiscount(subtotal, coupon, createdAt.getTime());
-      const total = subtotal - discount + delivery;
+      const printCharges = customizationTotal(items);
+      const total = subtotal - discount + delivery + printCharges;
       if (input.expectedTotal !== total) {
         throw new OrderConflict('The order total changed. Refresh the cart to review the current prices.');
       }
@@ -116,13 +140,13 @@ export async function POST(request) {
       );
       const order = {
         orderNumber: 'NF' + String(counter.value).padStart(4, '0'), customer, items, subtotal, delivery, paymentMethod,
-        total, ...(coupon && { coupon, discount }),
+        total, ...(printCharges && { printCharges }), ...(coupon && { coupon, discount }),
         date: createdAt.toLocaleString('en-GB', {
           timeZone: 'Asia/Karachi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
         }),
       };
       await orders.insertOne({
-        _id: id, requestHash, createdAt, order,
+        _id: id, requestHash, createdAt, order, ...(printCharges && { printReferences }),
         email: { attempts: 0, nextAttemptAt: createdAt },
         customerEmail: { attempts: 0, nextAttemptAt: createdAt },
       }, opts);
