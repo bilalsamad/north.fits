@@ -213,8 +213,66 @@ export function mountStorefront(PRODUCTS) {
   function referencePreview(item) {
     return isPrintReference(item.printReference)
       ? `<p>Custom back print · ${formatPrice(item.customizationFee * item.qty)}</p>
+        <p>Custom prints are final sale for change-of-mind returns or exchanges.</p>
         <img src="${escapeHtml(item.printReference)}" alt="Back print reference" style="width:64px;height:64px;object-fit:contain" />`
       : '';
+  }
+
+  const acceptedPrintFiles = new WeakMap();
+  let printPolicyDialog;
+
+  function getPrintPolicyDialog() {
+    if (printPolicyDialog) return printPolicyDialog;
+    const dialog = document.createElement('dialog');
+    dialog.className = 'print-policy-dialog';
+    dialog.setAttribute('aria-labelledby', 'print-policy-title');
+    dialog.setAttribute('aria-describedby', 'print-policy-description');
+    dialog.innerHTML = `
+      <form method="dialog">
+        <h2 id="print-policy-title">Custom print policy</h2>
+        <p id="print-policy-description">Your hoodie is printed with your design. After delivery, custom-printed items cannot be returned for a refund or exchanged for a change of mind.</p>
+        <p>If your item arrives damaged, defective, or different from what you ordered, contact North Fits. Your consumer rights still apply.</p>
+        <div class="print-policy-actions">
+          <button class="btn btn-ghost" value="cancel" autofocus>Remove photo</button>
+          <button class="btn btn-solid" value="accept">I agree, keep photo</button>
+        </div>
+      </form>`;
+    document.body.appendChild(dialog);
+    printPolicyDialog = dialog;
+    return dialog;
+  }
+
+  document.addEventListener('change', async event => {
+    const input = event.target;
+    if (!input.matches('input[type="file"][name="printReference"], [data-qv-print] input[type="file"]')) return;
+    acceptedPrintFiles.delete(input);
+    const file = input.files[0];
+    if (!file) return;
+    const product = input.closest('[data-qv-print]')
+      ? PRODUCTS[qv.index] : PRODUCTS.find(p => p.slug === input.form?.dataset.productOrder);
+    if (!product?.customizable) return;
+
+    if (!file.size || file.size > MAX_REFERENCE_BYTES || !REFERENCE_ACCEPT.split(',').includes(file.type)) {
+      input.value = '';
+      showToast('Choose a JPEG, PNG or WebP reference image up to 1 MB.', 'error');
+      return;
+    }
+    const dialog = getPrintPolicyDialog();
+    dialog.returnValue = '';
+    const closed = new Promise(resolve => dialog.addEventListener('close', resolve, { once: true }));
+    dialog.showModal();
+    await closed;
+    if (input.files[0] !== file) return;
+    if (dialog.returnValue === 'accept') acceptedPrintFiles.set(input, file);
+    else input.value = '';
+  });
+
+  async function readAcceptedReference(input) {
+    const file = input?.files[0];
+    if (file && acceptedPrintFiles.get(input) !== file) {
+      throw new Error('Confirm the custom print policy before adding your photo.');
+    }
+    return readReference(file);
   }
 
   async function readReference(file) {
@@ -608,7 +666,7 @@ export function mountStorefront(PRODUCTS) {
       const flyImg = colorImg || (p.images && p.images[0]) || '';
       const { index, size } = qv;
       try {
-        const printReference = p.customizable ? await readReference(document.querySelector('[data-qv-print] input').files[0]) : null;
+        const printReference = p.customizable ? await readAcceptedReference(document.querySelector('[data-qv-print] input')) : null;
         if (qv.index !== index) return;
         addToCart(index, { size, colorName: selColor?.name ?? null, colorHex: selColor?.hex, printReference });
       } catch (error) {
@@ -955,6 +1013,7 @@ export function mountStorefront(PRODUCTS) {
   document.querySelector('[data-cart-close]')?.addEventListener('click', closeCart);
   backdropEl?.addEventListener('click', closeCart);
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && printPolicyDialog?.open) return;
     if (e.key === 'Escape' && zb.el?.classList.contains('open')) {
       closeZoom();
       return;
@@ -2222,7 +2281,7 @@ export function mountStorefront(PRODUCTS) {
     const input = new FormData(form);
     const color = product.colors.find(option => option.name === input.get('color'));
     try {
-      const printReference = product.customizable ? await readReference(input.get('printReference')) : null;
+      const printReference = product.customizable ? await readAcceptedReference(form.elements.printReference) : null;
       addToCart(productIndex, { size: input.get('size'), colorName: color?.name ?? null, colorHex: color?.hex, printReference });
     } catch (error) {
       showToast(error.message, 'error');

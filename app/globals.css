@@ -4335,3 +4335,21 @@ body {
 }
 
 [data-qv-print][hidden], [data-cart-customization][hidden], [data-co-customization][hidden] { display: none; }
+
+.print-policy-dialog {
+  width: min(32rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.1rem, 5vw, 1.8rem);
+  border: 1px solid var(--beige-500);
+  border-radius: 14px;
+  color: var(--ink, #172b21);
+  background: var(--cream);
+  box-shadow: 0 20px 65px #122b1e42;
+}
+
+.print-policy-dialog::backdrop { background: #0b2019a8; }
+.print-policy-dialog h2 { margin: 0 0 .8rem; font-size: 1.55rem; }
+.print-policy-dialog p { margin: 0 0 .8rem; line-height: 1.55; }
+.print-policy-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.25rem; }
+.print-policy-actions .btn { flex: 1 1 auto; justify-content: center; }
